@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="t d">
+  <title id="t">How the TS-877 is set up under OpenMediaVault</title>
+  <desc id="d">The BIOS boots only USB, so a USB stick holds the boot files. OMV runs from an M.2 SSD. The two 2.5-inch SSDs form a ZFS mirror for apps. The four 3.5-inch disks form a ZFS raidz1 pool for data. The QTS flash module is left alone with its boot entry turned off.</desc>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #24292f; }
+    .h { font-size: 22px; font-weight: 700; }
+    .b { font-size: 16px; font-weight: 700; }
+    .s { font-size: 14px; fill: #444c56; }
+    .w { fill: #ffffff; }
+    .box { fill: #ffffff; stroke: #8c959f; stroke-width: 1.5; rx: 10; }
+    .usb { fill: #e8f1fb; stroke: #155799; stroke-width: 2; rx: 10; }
+    .sys { fill: #e9f7ef; stroke: #159957; stroke-width: 2; rx: 10; }
+    .pool { fill: #f6f8fa; stroke: #57606a; stroke-width: 1.5; rx: 12; }
+    .off { fill: #f6f8fa; stroke: #afb8c1; stroke-width: 1.5; stroke-dasharray: 6 5; rx: 10; }
+    .disk { fill: #ffffff; stroke: #57606a; stroke-width: 1.5; rx: 6; }
+    .arrow { stroke: #155799; stroke-width: 2.5; fill: none; marker-end: url(#a); }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#155799"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="960" height="560" fill="#ffffff"/>
+  <text class="h" x="30" y="42">How my TS-877 is set up under OpenMediaVault</text>
+
+  <!-- BIOS -->
+  <rect class="box" x="30" y="70" width="250" height="110"/>
+  <text class="b" x="50" y="100">The BIOS can boot</text>
+  <text class="s" x="50" y="126">✔ USB devices</text>
+  <text class="s" x="50" y="148">✘ SATA disks and SSDs</text>
+  <text class="s" x="50" y="170">✘ M.2 SATA SSDs</text>
+
+  <!-- USB stick -->
+  <rect class="usb" x="350" y="70" width="270" height="110"/>
+  <text class="b" x="370" y="100">USB stick (back port)</text>
+  <text class="s" x="370" y="126">Boot files only:</text>
+  <text class="s" x="370" y="148">EFI partition and /boot</text>
+  <text class="s" x="370" y="170">Boot Option #1, named entry</text>
+  <path class="arrow" d="M282,125 L346,125"/>
+
+  <!-- M.2 system -->
+  <rect class="sys" x="690" y="70" width="240" height="110"/>
+  <text class="b" x="710" y="100">M.2 SSD</text>
+  <text class="s" x="710" y="126">OpenMediaVault itself</text>
+  <text class="s" x="710" y="148">(the system)</text>
+  <path class="arrow" d="M622,125 L686,125"/>
+  <text class="s" x="630" y="114">starts</text>
+
+  <!-- Apps pool -->
+  <rect class="pool" x="30" y="220" width="420" height="200"/>
+  <text class="b" x="50" y="250">ZFS mirror "apps"</text>
+  <text class="s" x="50" y="274">Docker, app data, downloads</text>
+  <rect class="disk" x="50" y="296" width="180" height="60"/>
+  <text class="s" x="66" y="324">2.5" SATA SSD</text>
+  <text class="s" x="66" y="344">SSD bay 1</text>
+  <rect class="disk" x="250" y="296" width="180" height="60"/>
+  <text class="s" x="266" y="324">2.5" SATA SSD</text>
+  <text class="s" x="266" y="344">SSD bay 2</text>
+  <text class="s" x="50" y="396">Same data on both: one SSD can fail.</text>
+
+  <!-- Data pool -->
+  <rect class="pool" x="480" y="220" width="450" height="200"/>
+  <text class="b" x="500" y="250">ZFS raidz1 "data"</text>
+  <text class="s" x="500" y="274">Photos, home folders, archives, films, TV</text>
+  <rect class="disk" x="500" y="296" width="95" height="60"/>
+  <text class="s" x="514" y="324">3.5" HDD</text>
+  <text class="s" x="514" y="344">Bay 1</text>
+  <rect class="disk" x="605" y="296" width="95" height="60"/>
+  <text class="s" x="619" y="324">3.5" HDD</text>
+  <text class="s" x="619" y="344">Bay 2</text>
+  <rect class="disk" x="710" y="296" width="95" height="60"/>
+  <text class="s" x="724" y="324">3.5" HDD</text>
+  <text class="s" x="724" y="344">Bay 3</text>
+  <rect class="disk" x="815" y="296" width="95" height="60"/>
+  <text class="s" x="829" y="324">3.5" HDD</text>
+  <text class="s" x="829" y="344">Bay 4</text>
+  <text class="s" x="500" y="396">One disk can fail. The disks sleep when idle.</text>
+
+  <!-- QTS flash -->
+  <rect class="off" x="30" y="450" width="420" height="80"/>
+  <text class="b" x="50" y="482">QTS flash module (inside)</text>
+  <text class="s" x="50" y="508">Left alone. Its boot entry is turned off.</text>
+
+  <!-- Spare M.2 -->
+  <rect class="off" x="480" y="450" width="450" height="80"/>
+  <text class="b" x="500" y="482">Second M.2 SSD</text>
+  <text class="s" x="500" y="508">For a standby copy of the system (being set up)</text>
+</svg>

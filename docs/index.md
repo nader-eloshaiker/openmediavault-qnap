@@ -25,8 +25,9 @@ the way it did under QTS. No command line needed.
 
 ![OpenMediaVault dashboard on a QNAP TS-253D with fan duty and temperature gauges](images/dashboard-gauges.jpg)
 
-[Download the latest release](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest){: .btn }
+[Install the plugin](#install){: .btn }
 [Moving from QTS to OMV](guide/qts-to-omv.md){: .btn }
+[Moving a TS-877](guide/ts-877.md){: .btn }
 [Source on GitHub](https://github.com/nader-eloshaiker/openmediavault-qnap){: .btn }
 
 ## What you get
@@ -67,8 +68,8 @@ versions there. Check yours under **System › Plugins** (look for
 
 If you're on 8.0.10 or older, switch over once, either way:
 
-- **One command:** log in to the NAS as root and run the command in the
-  [Quick start](#quick-start) below. On a NAS that already has the plugin
+- **One command:** log in to the NAS as root and run the command in
+  [Install](#install) below. On a NAS that already has the plugin
   it updates the plugin and drivers and keeps your fan and LED settings.
 - **Web interface:** download the latest `.deb` from the
   [latest release](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest)
@@ -78,18 +79,28 @@ If you're on 8.0.10 or older, switch over once, either way:
 
 After that, new versions appear in **Update Management** on their own.
 
-## Quick start
+<a id="quick-start"></a>
+
+## Install
+
+Install the plugin **once**, with one of the two ways below. After that,
+every new version arrives in **System › Update Management** on its own,
+like any other OMV update. You never need to download it again.
 
 You need OpenMediaVault 8 already installed on your QNAP. If you are still
-on QTS, start with the guide:
-**[Moving from QNAP QTS to OpenMediaVault](guide/qts-to-omv.md)**.
+on QTS, start with a guide:
+
+- **[Simpler models](guide/qts-to-omv.md)** (TS-253D, TS-251D, TS-453D and
+  similar): step by step, no Linux needed.
+- **[Bigger models](guide/ts-877.md)** (TS-877 and similar): how I moved
+  a TS-877 with ZFS and Docker apps, the problems I hit and the fixes.
 
 > **Installed before December 2026?** The project moved from
 > `omv-qnap-plugin` to `openmediavault-qnap`, and the old update address is
 > gone, so Update Management shows an error for it. Run the command below
 > once; it moves your NAS to the new address and updates the plugin.
 
-**One command.** Log in to the NAS as root (at its keyboard, or with
+**One command (recommended).** Log in to the NAS as root (at its keyboard, or with
 `ssh root@NAS_ADDRESS` from your computer) and run:
 
 ```sh
@@ -115,7 +126,9 @@ it, end the command with `| bash -s -- --no-count` instead of `| bash`.
    installs the drivers and everything they need, and turns on fan control.
 4. Open **System › QNAP › Status** and listen to your NAS go quiet.
 
-Updates arrive in **System › Update Management** like any other update.
+The plugin adds its own update source when it installs, so this way
+gets updates through **System › Update Management** too. Use the
+release page only for this first install.
 
 ## Questions
 

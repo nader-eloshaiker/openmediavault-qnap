@@ -3,6 +3,7 @@
 **[🌐 Project website](https://nader-eloshaiker.github.io/openmediavault-qnap/)** ·
 [⬇️ Download](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest) ·
 [📖 Moving from QTS to OMV](docs/guide/qts-to-omv.md) ·
+[📖 Moving a TS-877](docs/guide/ts-877.md) ·
 [💬 Forum thread](https://forum.openmediavault.org/index.php?thread/59641-openmediavault-qnap-fan-control-leds-and-hardware-settings-for-qnap-nas-omv-8-te/)
 
 **Leaving QNAP QTS? This free plugin makes your QNAP NAS hardware work
@@ -83,7 +84,8 @@ arrive through **Update Management**.
 
 Still on QTS? Read **[Moving from QNAP QTS to OpenMediaVault](docs/guide/qts-to-omv.md)**:
 a step-by-step guide to backing up, installing OMV on your QNAP and
-setting up this plugin.
+setting up this plugin. For a big box like the TS-877, also read
+[Moving a bigger QNAP (TS-877)](docs/guide/ts-877.md).
 
 The [project website](https://nader-eloshaiker.github.io/openmediavault-qnap/)
 has the same information as a friendly walk-through with screenshots.

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-labelledby="t d">
+  <title id="t">The stages of moving a QNAP from QTS to OpenMediaVault</title>
+  <desc id="d">Eight stages in order: get ready on QTS, back up and check the copies, cut over, install OMV and make it boot, kernel and plugins, storage, restore the data, then apps, users, shares and monitoring. The NAS is offline from the cut-over until the restore is done.</desc>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #24292f; }
+    .h { font-size: 22px; font-weight: 700; }
+    .n { font-size: 15px; font-weight: 700; fill: #ffffff; }
+    .b { font-size: 15px; font-weight: 700; }
+    .s { font-size: 13px; fill: #444c56; }
+    .qts { fill: #e8f1fb; stroke: #155799; stroke-width: 2; }
+    .omv { fill: #e9f7ef; stroke: #159957; stroke-width: 2; }
+    .arrow { stroke: #57606a; stroke-width: 2; fill: none; marker-end: url(#a); }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="300" fill="#ffffff"/>
+  <text class="h" x="30" y="42">The move, stage by stage</text>
+
+  <!-- row 1: on QTS -->
+  <text class="s" x="30" y="76">On QTS (the NAS still works)</text>
+  <rect class="qts" x="30" y="88" width="200" height="72" rx="10"/>
+  <circle cx="54" cy="112" r="13" fill="#155799"/><text class="n" x="49" y="117">1</text>
+  <text class="b" x="76" y="117">Get ready</text>
+  <text class="s" x="46" y="146">Note settings, check disks</text>
+  <path class="arrow" d="M232,124 L256,124"/>
+
+  <rect class="qts" x="260" y="88" width="200" height="72" rx="10"/>
+  <circle cx="284" cy="112" r="13" fill="#155799"/><text class="n" x="279" y="117">2</text>
+  <text class="b" x="306" y="117">Back up</text>
+  <text class="s" x="276" y="146">Two copies plus one, checked</text>
+  <path class="arrow" d="M462,124 L486,124"/>
+
+  <rect class="qts" x="490" y="88" width="200" height="72" rx="10"/>
+  <circle cx="514" cy="112" r="13" fill="#155799"/><text class="n" x="509" y="117">3</text>
+  <text class="b" x="536" y="117">Cut over</text>
+  <text class="s" x="506" y="146">Stop apps, last top-up copy</text>
+  <path class="arrow" d="M692,124 L716,124"/>
+
+  <rect class="omv" x="720" y="88" width="210" height="72" rx="10"/>
+  <circle cx="744" cy="112" r="13" fill="#159957"/><text class="n" x="739" y="117">4</text>
+  <text class="b" x="766" y="117">Install OMV</text>
+  <text class="s" x="736" y="146">And make it boot every time</text>
+
+  <!-- connector down -->
+  <path class="arrow" d="M825,162 L825,186 L130,186 L130,206"/>
+
+  <!-- row 2: on OMV -->
+  <rect class="omv" x="30" y="210" width="200" height="72" rx="10"/>
+  <circle cx="54" cy="234" r="13" fill="#159957"/><text class="n" x="49" y="239">5</text>
+  <text class="b" x="76" y="239">Kernel, plugins</text>
+  <text class="s" x="46" y="268">Proxmox kernel, QNAP plugin</text>
+  <path class="arrow" d="M232,246 L256,246"/>
+
+  <rect class="omv" x="260" y="210" width="200" height="72" rx="10"/>
+  <circle cx="284" cy="234" r="13" fill="#159957"/><text class="n" x="279" y="239">6</text>
+  <text class="b" x="306" y="239">Storage</text>
+  <text class="s" x="276" y="268">Create the ZFS pools</text>
+  <path class="arrow" d="M462,246 L486,246"/>
+
+  <rect class="omv" x="490" y="210" width="200" height="72" rx="10"/>
+  <circle cx="514" cy="234" r="13" fill="#159957"/><text class="n" x="509" y="239">7</text>
+  <text class="b" x="536" y="239">Restore</text>
+  <text class="s" x="506" y="268">Copy back, check again</text>
+  <path class="arrow" d="M692,246 L716,246"/>
+
+  <rect class="omv" x="720" y="210" width="210" height="72" rx="10"/>
+  <circle cx="744" cy="234" r="13" fill="#159957"/><text class="n" x="739" y="239">8</text>
+  <text class="b" x="766" y="239">Apps and shares</text>
+  <text class="s" x="736" y="268">Users, Docker, monitoring</text>
+</svg>
