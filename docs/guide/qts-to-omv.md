@@ -375,8 +375,10 @@ The omv-extras documentation lives at
 
 ## 7. Install the QNAP plugin
 
-There are two ways. Both end in the same place, and both make later
-updates of the plugin appear in **System > Update Management**.
+There are two ways. Both end in the same place. You install the plugin
+**once**: after that, every new version of the plugin and its drivers
+appears in **System > Update Management** with the other OMV updates.
+The one command is the easiest.
 
 ### The quick way: one command
 
@@ -617,12 +619,11 @@ only runs the task you choose, if any.
 
 ### Keep up to date
 
-- **System > Update Management** updates OMV and Debian.
-- For a new plugin version, download the new `.deb` from the
-  [releases page](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest)
-  and upload it in **System > Plugins** as in step 7. Then open
-  **System > QNAP > Drivers**: if **Hardware drivers** doesn't say
-  *Ready ✓*, click **Set up drivers** once.
+- **System > Update Management** updates everything: OMV, Debian, and
+  the QNAP plugin and its drivers. New plugin versions show up there on
+  their own. There is nothing to download.
+- After an update, if **System > QNAP > Drivers** doesn't say
+  *Ready ✓* under **Hardware drivers**, click **Set up drivers** once.
 
 ---
 
