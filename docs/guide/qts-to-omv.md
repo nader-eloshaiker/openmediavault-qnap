@@ -1,9 +1,5 @@
 # Moving from QNAP QTS to OpenMediaVault
 
-[The plugin](../index.md) ·
-**Simpler models (TS-253D)** ·
-[Bigger models (TS-877)](ts-877.md)
-
 A step-by-step guide for QNAP owners who want to replace QTS with
 [OpenMediaVault](https://www.openmediavault.org/) (OMV), and keep the
 things QTS did for the hardware: quiet fans, front lights, buttons, beeps

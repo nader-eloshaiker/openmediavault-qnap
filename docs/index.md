@@ -10,10 +10,6 @@ image: /images/banner.png
 
 # Run OpenMediaVault on your QNAP, with quiet fans and working lights
 
-**The plugin** ·
-[Simpler models (TS-253D)](guide/qts-to-omv.md) ·
-[Bigger models (TS-877)](guide/ts-877.md)
-
 Want to leave QNAP QTS for a free, open Linux NAS system? You can install
 [OpenMediaVault](https://www.openmediavault.org/) (OMV) on most QNAP NAS
 boxes. The catch: QNAP's fans, lights and buttons are run by a special

@@ -1,0 +1,32 @@
+---
+---
+
+@import "{{ site.theme }}";
+
+/* Site navigation bar, above the page header on every page. */
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding: 0.6rem 1.5rem;
+  background: #173b63;
+  font-size: 1rem;
+}
+.site-nav a { color: #ffffff; text-decoration: none; }
+.site-nav-name { font-weight: 700; }
+.site-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-nav ul a { opacity: 0.85; padding: 0.2rem 0; border-bottom: 2px solid transparent; }
+.site-nav ul a:hover, .site-nav ul a:focus { opacity: 1; border-bottom-color: rgba(255, 255, 255, 0.6); }
+.site-nav ul a[aria-current="page"] { opacity: 1; border-bottom-color: #ffffff; }
+@media screen and (max-width: 42em) {
+  .site-nav { padding: 0.6rem 1rem; }
+}
