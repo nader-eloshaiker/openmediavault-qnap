@@ -88,6 +88,8 @@ a [test report](../testing/model-testing.md) helps everyone.
 - **Somewhere to put a copy of all your data** while you switch (see
   step 2).
 
+![Where everything goes: OMV on a USB SSD in a back port, the installer stick only during the install, QTS left on the internal flash, and the data disks pulled out during the install](../images/simple-layout.svg)
+
 No HDMI port? Some QNAP models (many TS-x73 and rack models) have none.
 You can still do this, but it is harder: the usual way is to plug the USB
 SSD into an ordinary PC, install OMV onto it there, then move it to the

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Where everything goes on a simpler QNAP such as the TS-253D</title>
+  <desc id="d">OpenMediaVault is installed on a USB SSD in a back port. The installer stick is plugged in only during the install. QTS stays on the internal flash and is left alone, which is the way back to QTS. The data disks are pulled out during the install and set up again in OMV afterwards.</desc>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #24292f; }
+    .h { font-size: 22px; font-weight: 700; }
+    .b { font-size: 16px; font-weight: 700; }
+    .s { font-size: 14px; fill: #444c56; }
+    .nas { fill: #f6f8fa; stroke: #57606a; stroke-width: 2; }
+    .sys { fill: #e9f7ef; stroke: #159957; stroke-width: 2; }
+    .tmp { fill: #e8f1fb; stroke: #155799; stroke-width: 2; stroke-dasharray: 7 5; }
+    .off { fill: #ffffff; stroke: #afb8c1; stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .disk { fill: #ffffff; stroke: #57606a; stroke-width: 1.5; }
+    .line { stroke: #57606a; stroke-width: 2; fill: none; }
+  </style>
+  <rect x="0" y="0" width="960" height="400" fill="#ffffff"/>
+  <text class="h" x="30" y="42">Where everything goes on a TS-253D</text>
+
+  <!-- NAS body -->
+  <rect class="nas" x="30" y="70" width="420" height="300" rx="14"/>
+  <text class="b" x="50" y="100">Inside the NAS</text>
+
+  <rect class="off" x="50" y="118" width="380" height="76" rx="8"/>
+  <text class="b" x="66" y="148">Internal flash with QTS</text>
+  <text class="s" x="66" y="174">Leave it alone: it is your way back to QTS</text>
+
+  <rect class="disk" x="50" y="214" width="180" height="136" rx="8"/>
+  <text class="b" x="66" y="244">Disk bay 1</text>
+  <text class="s" x="66" y="270">Pulled out during</text>
+  <text class="s" x="66" y="290">the install, then set</text>
+  <text class="s" x="66" y="310">up again in OMV</text>
+  <rect class="disk" x="250" y="214" width="180" height="136" rx="8"/>
+  <text class="b" x="266" y="244">Disk bay 2</text>
+  <text class="s" x="266" y="270">Pulled out during</text>
+  <text class="s" x="266" y="290">the install, then set</text>
+  <text class="s" x="266" y="310">up again in OMV</text>
+
+  <!-- back ports -->
+  <text class="b" x="520" y="100">USB ports on the back</text>
+
+  <rect class="sys" x="510" y="118" width="420" height="104" rx="10"/>
+  <text class="b" x="530" y="150">USB SSD (16 GB or more)</text>
+  <text class="s" x="530" y="176">OpenMediaVault is installed here and runs</text>
+  <text class="s" x="530" y="198">from here. It stays plugged in.</text>
+
+  <rect class="tmp" x="510" y="248" width="420" height="104" rx="10"/>
+  <text class="b" x="530" y="280">Installer stick</text>
+  <text class="s" x="530" y="306">Only during the install. Take it out when</text>
+  <text class="s" x="530" y="328">the installer says it is done.</text>
+</svg>
