@@ -36,6 +36,7 @@ Adding a field: follow `.claude/skills/add-setting/SKILL.md`.
 | `getSettings` | admin | whole config (Fan control page) |
 | `getHardwareSettings` | admin | config + `driverstatus`, `leds`, `qm2cards`, `rebootefiactive` (Front panel, Power, Drivers pages) |
 | `getStatus` | admin | rows `{type, kind, source, name, label, value, unit}` with plain labels for display (`friendlyRows`: "Processor", "Bay 1 drive", ...; Status page, fans & temperatures widget). qnapd's own names stay technical, so graphs and config are unaffected |
+| `getOverview` | admin | rows `{kind, label, level, text, warn}` for the progress-bar cells (Overview page, overview widget): one duty row per fan group (the plain "Fan duty" row only without groups; `warn` 0), and one row per temperature with `level` = value as % of its full-speed `limit` from `qnapd status` (system sensors include the per-sensor offset), `text` "58 °C, full speed at 70 °C", `warn` 10 °C below the limit |
 | `getGauges` | admin | `{fanduty, qm2duty, cpu, system, disk, nvme, qm2}`: duty % and hottest temperature per source, `null` if absent (gauge widgets) |
 | `getDevice` | admin | rows `{property, value}`: model, serial, BIOS, EC firmware, manufactured, boards, QM2 cards (System page *Device* tab, device widget) |
 | `getProcessorMemory` | admin | rows `{property, value}`: processor, cores, clock range, memory installed / slots / BIOS maximum / ECC, one row per memory slot (System page *Processor & memory* tab) |

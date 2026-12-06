@@ -148,9 +148,11 @@ The story behind it, for QNAP owners thinking about leaving QTS:
   and when USB Copy fails.
 
 **Monitoring and notifications**
+- Overview page: live bars for each fan group's duty and for every
+  temperature against the point where the fans go to full speed.
 - Status page (fans, duty, every temperature, storage health) and a Disks
   page (bays, QM2 slots, devices, LED state).
-- Dashboard: a fans and temperatures grid, a device widget, history graphs
+- Dashboard: an overview widget with the same bars, a fans and temperatures grid, a device widget, history graphs
   and round gauges for fan duty and CPU, system, disk and NVMe
   temperatures.
 - Performance graphs (Diagnostics › Performance statistics › QNAP):
