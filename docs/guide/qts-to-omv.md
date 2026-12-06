@@ -209,30 +209,60 @@ Tips if you can't get in:
 ### 4.3 Run the installer
 
 The OMV installer is text based. Use the arrow keys, Tab and Enter.
+These screens are from the OMV 8.3 installer, captured in a virtual
+machine; on your NAS the disk names and sizes are your own.
 
-1. Pick your **language**, **location** and **keyboard layout**.
-2. The installer sets up the network on its own using your router.
-   If it asks which network port to use, pick the one with the cable.
-3. Give the NAS a **host name** (any short name, for example `nas`) and
-   accept the suggested domain or leave it empty.
-4. Set the **root password**. Root is the all-powerful Linux user. Pick a
-   strong password and **write it down**: you need it if you ever use
-   the command line.
-5. Choose a **mirror** (download server) near you. The default is fine.
-6. **Pick the disk to install onto. This is the step to get right.**
-   You will see a list of disks with their names and sizes. Pick the
-   **USB SSD**. Recognise it by its brand and size.
-   - **Do not pick** a small 0.5–5 GB device: that is the QNAP's
-     internal flash with QTS on it.
+1. The installer starts with a menu. Pick **Install** and press Enter.
+
+   ![The OMV installer's start menu with Install selected](../images/install-boot-menu.png)
+
+2. Pick your **language**, **location** and **keyboard layout**.
+
+   ![Choosing the installer language](../images/install-language.png)
+
+3. Give the NAS a **host name** (any short name, for example `nas`, or
+   keep `openmediavault`), then accept the suggested domain name.
+
+   ![The host name screen](../images/install-hostname.png)
+
+4. Set the **root password**, then type it again. Root is the
+   all-powerful Linux user. Pick a strong password and **write it
+   down**: you need it if you ever use the command line.
+
+   ![The root password screen](../images/install-root-password.png)
+
+5. Pick your **time zone**. The network is set up on its own through
+   your router; if it asks which network port to use, pick the one with
+   the cable.
+6. OMV warns that it found more than one storage device. That is normal:
+   it counts the USB SSD, the installer stick and the QNAP's internal
+   flash. Press **Continue**.
+
+   ![The warning: more than one storage device has been detected](../images/install-disk-warning.png)
+
+7. **Pick the disk to install onto. This is the step to get right.**
+
+   > **Warning:** the installer starts erasing the disk **as soon as
+   > you press Enter**. It doesn't ask again, whatever the screen says.
+   > The first disk in the list is highlighted, and that can be a data
+   > disk. Move to the right disk first.
+
+   Pick the **USB SSD**: recognise it by its brand and size. In the
+   picture it is the 32 GB "USB SSD".
+   - **Do not pick** a small 0.5–5 GB device, often called *USB DISK
+     MODULE*: that is the QNAP's internal flash with QTS on it.
    - Do not pick your installer stick.
-   - If you see your data disks, you didn't disconnect them. Stop, turn
-     off and pull the trays out.
-7. The installer erases the USB SSD and installs. This takes about
-   10–20 minutes.
-8. If it asks where to install the **boot loader** (GRUB), pick the same
-   USB SSD again.
+   - If you see your data disks (large disks, here 4 TB), you didn't
+     disconnect them. Stop, turn off and pull the trays out.
+
+   ![Select disk to partition, with the 32 GB USB SSD highlighted above the 512 MB USB disk module and below two 4 TB data disks](../images/install-select-disk.png)
+
+8. The installer erases the USB SSD and installs OMV, boot loader
+   included. This takes about 10–20 minutes.
 9. When it says the install is complete, **remove the installer stick**
-   and let the NAS restart.
+   and press **Continue**. The NAS restarts.
+
+   ![Installation complete: remove the installation media and continue](../images/install-complete.png)
 
 If you see "Unable to install GRUB", the OMV documentation has a fix
 in its [installation guide](https://docs.openmediavault.org/en/latest/installation/via_iso.html).
