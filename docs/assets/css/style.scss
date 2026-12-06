@@ -3,7 +3,7 @@
 
 @import "{{ site.theme }}";
 
-/* Site navigation bar, above the page header on every page. */
+/* Site navigation bar, under the page header (banner) on every page. */
 .site-nav {
   display: flex;
   flex-wrap: wrap;
