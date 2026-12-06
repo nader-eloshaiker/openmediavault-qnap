@@ -7,6 +7,7 @@ the others where they meet.
 | Document | Read it when you are… |
 |-|-|
 | [guide/qts-to-omv.md](guide/qts-to-omv.md) | a QNAP owner moving from QTS to OMV: step-by-step user guide from backup to installing the plugin |
+| [guide/ts-877.md](guide/ts-877.md) | a TS-877 (or other big QNAP) owner: the real TS-877 migration, boot from USB, ZFS, Docker, problems and fixes |
 | [architecture.md](architecture.md) | new to the repo, or changing how components talk to each other |
 | [hardware/ts-253d.md](hardware/ts-253d.md) | touching anything that reads or writes hardware; needing measured facts about the reference box |
 | [hardware/fan-control.md](hardware/fan-control.md) | changing the fan curve, presets, hysteresis, floors, failsafe |

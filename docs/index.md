@@ -10,6 +10,10 @@ image: /images/banner.png
 
 # Run OpenMediaVault on your QNAP, with quiet fans and working lights
 
+**The plugin** ·
+[Simpler models (TS-253D)](guide/qts-to-omv.md) ·
+[Bigger models (TS-877)](guide/ts-877.md)
+
 Want to leave QNAP QTS for a free, open Linux NAS system? You can install
 [OpenMediaVault](https://www.openmediavault.org/) (OMV) on most QNAP NAS
 boxes. The catch: QNAP's fans, lights and buttons are run by a special
@@ -27,6 +31,7 @@ the way it did under QTS. No command line needed.
 
 [Download the latest release](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest){: .btn }
 [Moving from QTS to OMV](guide/qts-to-omv.md){: .btn }
+[Moving a TS-877](guide/ts-877.md){: .btn }
 [Source on GitHub](https://github.com/nader-eloshaiker/openmediavault-qnap){: .btn }
 
 ## What you get
@@ -81,8 +86,12 @@ After that, new versions appear in **Update Management** on their own.
 ## Quick start
 
 You need OpenMediaVault 8 already installed on your QNAP. If you are still
-on QTS, start with the guide:
-**[Moving from QNAP QTS to OpenMediaVault](guide/qts-to-omv.md)**.
+on QTS, start with a guide:
+
+- **[Simpler models](guide/qts-to-omv.md)** (TS-253D, TS-251D, TS-453D and
+  similar): step by step, no Linux needed.
+- **[Bigger models](guide/ts-877.md)** (TS-877 and similar): how I moved
+  a TS-877 with ZFS and Docker apps, the problems I hit and the fixes.
 
 > **Installed before December 2026?** The project moved from
 > `omv-qnap-plugin` to `openmediavault-qnap`, and the old update address is

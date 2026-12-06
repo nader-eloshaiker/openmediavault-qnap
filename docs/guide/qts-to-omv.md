@@ -1,14 +1,21 @@
 # Moving from QNAP QTS to OpenMediaVault
 
+[The plugin](../index.md) ·
+**Simpler models (TS-253D)** ·
+[Bigger models (TS-877)](ts-877.md)
+
 A step-by-step guide for QNAP owners who want to replace QTS with
 [OpenMediaVault](https://www.openmediavault.org/) (OMV), and keep the
 things QTS did for the hardware: quiet fans, front lights, buttons, beeps
 and alerts. You don't need to know Linux. Where you have to type a
 command, the guide shows it and says what it does.
 
-The guide was written on the reference TS-253D. Other x86 QNAP models
-should work the same way, but menus and keys can differ a little. Where
-that is the case, the guide says so.
+The guide was written on the reference TS-253D, and fits the two- and
+four-bay models like it (TS-251D, TS-453D and similar). Menus and keys
+can differ a little; where that is the case, the guide says so. Got a
+big box with lots of data and apps, like the TS-877? Read
+[Moving a bigger QNAP (TS-877)](ts-877.md) as well: its BIOS, disks and
+storage need a different plan.
 
 ## Contents
 
@@ -58,8 +65,8 @@ controller, such as the TS-x53D, TS-x51, TS-x73 and TS-x77 families.
 Check the driver's model list before you start. **ARM models** (for
 example the TS-x28A or TS-x31 families) are not supported.
 
-The plugin is fully tested on the reference TS-253D. Other models are
-expected to work but have not been tested yet; see
+The plugin is fully tested on the TS-253D and the TS-877. Other models
+are expected to work but have not been tested yet; see
 [the tested models list](../hardware/models.md). If yours isn't there,
 a [test report](../testing/model-testing.md) helps everyone.
 
