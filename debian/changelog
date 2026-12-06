@@ -5,6 +5,11 @@ openmediavault-qnap (8.0.17) stable; urgency=low
   * On removal the fans go back to the NAS's own automatic control
     (qnap8528 1.28 or later; older drivers leave them at full speed) and
     QM2 card fans back to the card. New command: qnapd release.
+  * The project is now github.com/nader-eloshaiker/openmediavault-qnap,
+    and the package repository and website moved with it to
+    nader-eloshaiker.github.io/openmediavault-qnap. Boxes on the old
+    address stop getting updates; run the install command once with the
+    new address to move them over.
 
  -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Fri, 04 Dec 2026 10:41:30 +1100
 

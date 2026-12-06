@@ -349,7 +349,7 @@ Log in to the NAS as `root`, at its keyboard or over SSH (see
 [step 6](#the-official-way-one-command) for how), and run:
 
 ```sh
-wget -O - https://nader-eloshaiker.github.io/omv-qnap-plugin/install | bash
+wget -O - https://nader-eloshaiker.github.io/openmediavault-qnap/install | bash
 ```
 
 What it does: `wget` downloads the plugin's install script from the
@@ -377,7 +377,7 @@ If you'd rather not use a command line, do 7.1 and 7.2 in the web page.
 ### 7.1 Upload and install
 
 1. On your other computer, open the plugin's
-   [latest release page](https://github.com/nader-eloshaiker/omv-qnap-plugin/releases/latest).
+   [latest release page](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest).
 2. Under **Assets**, download the file named
    `openmediavault-qnap_<version>_all.deb` (for example
    `openmediavault-qnap_8.0.6_all.deb`). That one file is all you need.
@@ -584,7 +584,7 @@ only runs the task you choose, if any.
 
 - **System > Update Management** updates OMV and Debian.
 - For a new plugin version, download the new `.deb` from the
-  [releases page](https://github.com/nader-eloshaiker/omv-qnap-plugin/releases/latest)
+  [releases page](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest)
   and upload it in **System > Plugins** as in step 7. Then open
   **System > QNAP > Drivers**: if **Hardware drivers** doesn't say
   *Ready ✓*, click **Set up drivers** once.
@@ -671,7 +671,7 @@ The boot order changed, or the USB SSD isn't plugged in. See step 4.4.
   Questions about installing OMV in general are welcome on the
   [OMV forum](https://forum.openmediavault.org/) too.
 - **Bugs and feature requests:**
-  [GitHub issues](https://github.com/nader-eloshaiker/omv-qnap-plugin/issues).
+  [GitHub issues](https://github.com/nader-eloshaiker/openmediavault-qnap/issues).
   Say which QNAP model you have and what **System > QNAP > System** and
   **Drivers** show. Please blur serial numbers in screenshots.
 - **Testing another model?** A [model test report](../testing/model-testing.md)

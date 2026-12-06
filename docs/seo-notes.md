@@ -8,7 +8,7 @@ the Pages build in `_config.yml`.
 > OpenMediaVault plugin for QNAP NAS: quiet fan control, status and disk LEDs, buttons, temperature graphs and alerts after replacing QTS. Free, open source, qnap8528 based.
 
 (171 characters.) Website field:
-`https://nader-eloshaiker.github.io/omv-qnap-plugin/` (enable Pages from
+`https://nader-eloshaiker.github.io/openmediavault-qnap/` (enable Pages from
 `main` › `/docs` first).
 
 ## Topics

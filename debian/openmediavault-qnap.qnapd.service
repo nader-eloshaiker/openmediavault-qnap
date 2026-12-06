@@ -1,6 +1,6 @@
 [Unit]
 Description=QNAP fan and front panel daemon (openmediavault-qnap)
-Documentation=https://github.com/nader-eloshaiker/omv-qnap-plugin
+Documentation=https://github.com/nader-eloshaiker/openmediavault-qnap
 After=systemd-modules-load.service
 ConditionPathExists=/etc/qnapd/qnapd.json
 # Never give up: every Apply restarts the daemon, and a stopped daemon

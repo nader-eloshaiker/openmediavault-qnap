@@ -9,7 +9,7 @@ body:
         Thanks for testing. Reports from other models are how support gets
         added, whether things work or not. Run `tools/model-test.py` on the
         NAS first; the steps are in
-        [docs/testing/model-testing.md](https://github.com/nader-eloshaiker/omv-qnap-plugin/blob/main/docs/testing/model-testing.md).
+        [docs/testing/model-testing.md](https://github.com/nader-eloshaiker/openmediavault-qnap/blob/main/docs/testing/model-testing.md).
   - type: input
     id: model
     attributes:

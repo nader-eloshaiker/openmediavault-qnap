@@ -25,9 +25,9 @@ the way it did under QTS. No command line needed.
 
 ![OpenMediaVault dashboard on a QNAP TS-253D with fan duty and temperature gauges](images/dashboard-gauges.jpg)
 
-[Download the latest release](https://github.com/nader-eloshaiker/omv-qnap-plugin/releases/latest){: .btn }
+[Download the latest release](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest){: .btn }
 [Moving from QTS to OMV](guide/qts-to-omv.md){: .btn }
-[Source on GitHub](https://github.com/nader-eloshaiker/omv-qnap-plugin){: .btn }
+[Source on GitHub](https://github.com/nader-eloshaiker/openmediavault-qnap){: .btn }
 
 ## What you get
 
@@ -55,7 +55,7 @@ the way it did under QTS. No command line needed.
 - ✅ **Power settings**: what to do after a power cut, EuP mode, and a fix
   for QNAP boxes that hang on reboot under Linux.
 
-See the [full feature list and screenshots](https://github.com/nader-eloshaiker/omv-qnap-plugin#features).
+See the [full feature list and screenshots](https://github.com/nader-eloshaiker/openmediavault-qnap#features).
 
 ## Already using the plugin? Updates have changed
 
@@ -71,7 +71,7 @@ If you're on 8.0.10 or older, switch over once, either way:
   [Quick start](#quick-start) below. On a NAS that already has the plugin
   it updates the plugin and drivers and keeps your fan and LED settings.
 - **Web interface:** download the latest `.deb` from the
-  [latest release](https://github.com/nader-eloshaiker/omv-qnap-plugin/releases/latest)
+  [latest release](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest)
   and upload it under **System › Plugins › Upload**, then click
   **Install**. If **System › QNAP › Drivers** then offers **Set up
   drivers**, click it to update the drivers too.
@@ -84,11 +84,16 @@ You need OpenMediaVault 8 already installed on your QNAP. If you are still
 on QTS, start with the guide:
 **[Moving from QNAP QTS to OpenMediaVault](guide/qts-to-omv.md)**.
 
+> **Installed before December 2026?** The project moved from
+> `omv-qnap-plugin` to `openmediavault-qnap`, and the old update address is
+> gone, so Update Management shows an error for it. Run the command below
+> once; it moves your NAS to the new address and updates the plugin.
+
 **One command.** Log in to the NAS as root (at its keyboard, or with
 `ssh root@NAS_ADDRESS` from your computer) and run:
 
 ```sh
-wget -O - https://nader-eloshaiker.github.io/omv-qnap-plugin/install | bash
+wget -O - https://nader-eloshaiker.github.io/openmediavault-qnap/install | bash
 ```
 
 It installs the drivers first and goes on only if the driver recognises
@@ -103,7 +108,7 @@ it, end the command with `| bash -s -- --no-count` instead of `| bash`.
 **Or with the web interface only:**
 
 1. Download **one file**, `openmediavault-qnap_<version>_all.deb`, from the
-   [latest release](https://github.com/nader-eloshaiker/omv-qnap-plugin/releases/latest).
+   [latest release](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest).
 2. In the OMV web interface open **System › Plugins**, click **Upload**,
    choose the file, then select the plugin and click **Install**.
 3. Open **System › QNAP › Drivers** and click **Set up drivers**. It
@@ -165,7 +170,7 @@ affiliated with QNAP.
 Read what other owners are saying, ask questions and share your results
 on [Reddit (r/qnap)](https://www.reddit.com/r/qnap/comments/1xcasqd/openmediavaultqnap_fan_control_leds_and_buttons/) or in the
 [OpenMediaVault forum thread](https://forum.openmediavault.org/index.php?thread/59641-openmediavault-qnap-fan-control-leds-and-hardware-settings-for-qnap-nas-omv-8-te/). Bugs and model test reports go
-to [GitHub issues](https://github.com/nader-eloshaiker/omv-qnap-plugin/issues).
+to [GitHub issues](https://github.com/nader-eloshaiker/openmediavault-qnap/issues).
 Developers can start at the [documentation index](README.md).
 
 ### Where can I read more?
