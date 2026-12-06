@@ -13,6 +13,11 @@
   padding: 0.6rem 1.5rem;
   background: #173b63;
   font-size: 1rem;
+  /* Stays at the top of the window once the banner scrolls away. */
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
 }
 .site-nav a { color: #ffffff; text-decoration: none; }
 .site-nav-name { font-weight: 700; }
@@ -30,3 +35,6 @@
 @media screen and (max-width: 42em) {
   .site-nav { padding: 0.6rem 1rem; }
 }
+
+/* Headings jumped to from a link land below the sticky bar. */
+html { scroll-padding-top: 4rem; }
