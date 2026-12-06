@@ -7,7 +7,7 @@ data:
   permissions:
     role:
       - admin
-  title: _("QNAP fan duty & temperatures")
+  title: _("QNAP overview")
   description: _("Displays the QNAP fan duty and each temperature as bars against the point where the fans go to full speed.")
   datatable:
     columns:

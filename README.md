@@ -152,9 +152,9 @@ The story behind it, for QNAP owners thinking about leaving QTS:
   temperature against the point where the fans go to full speed.
 - Status page (fans, duty, every temperature, storage health) and a Disks
   page (bays, QM2 slots, devices, LED state).
-- Dashboard: an overview widget with the same bars, a fans and temperatures grid, a device widget, history graphs
-  and round gauges for fan duty and CPU, system, disk and NVMe
-  temperatures.
+- Dashboard: an overview widget with the same bars, a fans and
+  temperatures grid, a device widget, history graphs and round gauges
+  for fan duty and CPU, system, disk and NVMe temperatures.
 - Performance graphs (Diagnostics › Performance statistics › QNAP):
   temperatures, fan speed and fan duty, by hour, day, week, month and year.
 - Fault emails through OMV's own notifications ("QNAP hardware" event):
