@@ -1,7 +1,7 @@
 # openmediavault-qnap: QNAP fan control, LEDs and buttons for OpenMediaVault
 
-**[🌐 Project website](https://nader-eloshaiker.github.io/omv-qnap-plugin/)** ·
-[⬇️ Download](https://github.com/nader-eloshaiker/omv-qnap-plugin/releases/latest) ·
+**[🌐 Project website](https://nader-eloshaiker.github.io/openmediavault-qnap/)** ·
+[⬇️ Download](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest) ·
 [📖 Moving from QTS to OMV](docs/guide/qts-to-omv.md) ·
 [💬 Forum thread](https://forum.openmediavault.org/index.php?thread/59641-openmediavault-qnap-fan-control-leds-and-hardware-settings-for-qnap-nas-omv-8-te/)
 
@@ -41,11 +41,16 @@ your NAS stays cool.
 
 ## Quick start
 
+> **Installed before December 2026?** The project moved from
+> `omv-qnap-plugin` to `openmediavault-qnap`, and the old update address is
+> gone, so Update Management shows an error for it. Run the command below
+> once; it moves your NAS to the new address and updates the plugin.
+
 Already running OpenMediaVault 8 on your QNAP? Log in to it as root
 (at its keyboard, or with `ssh root@NAS_ADDRESS`) and run one command:
 
 ```sh
-wget -O - https://nader-eloshaiker.github.io/omv-qnap-plugin/install | bash
+wget -O - https://nader-eloshaiker.github.io/openmediavault-qnap/install | bash
 ```
 
 It installs the drivers first and goes on only if the driver recognises
@@ -65,7 +70,7 @@ with `| bash -s -- --no-count` to skip it.
 Prefer not to use a command line? Use the web interface instead:
 
 1. Download **one file**, `openmediavault-qnap_<version>_all.deb`, from the
-   [latest release](https://github.com/nader-eloshaiker/omv-qnap-plugin/releases/latest).
+   [latest release](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest).
 2. In the OMV web interface open **System › Plugins**, click **Upload**,
    choose the file, then select the plugin and click **Install**.
 3. Open **System › QNAP › Drivers** and click **Set up drivers**. This
@@ -80,13 +85,13 @@ Still on QTS? Read **[Moving from QNAP QTS to OpenMediaVault](docs/guide/qts-to-
 a step-by-step guide to backing up, installing OMV on your QNAP and
 setting up this plugin.
 
-The [project website](https://nader-eloshaiker.github.io/omv-qnap-plugin/)
+The [project website](https://nader-eloshaiker.github.io/openmediavault-qnap/)
 has the same information as a friendly walk-through with screenshots.
 
 **Community:** see what others are saying, ask questions and share your
 results on [Reddit (r/qnap)](https://www.reddit.com/r/qnap/comments/1xcasqd/openmediavaultqnap_fan_control_leds_and_buttons/) or in the [OMV forum thread](https://forum.openmediavault.org/index.php?thread/59641-openmediavault-qnap-fan-control-leds-and-hardware-settings-for-qnap-nas-omv-8-te/). Bugs
 and model test reports go to
-[GitHub issues](https://github.com/nader-eloshaiker/omv-qnap-plugin/issues).
+[GitHub issues](https://github.com/nader-eloshaiker/openmediavault-qnap/issues).
 The story behind it, for QNAP owners thinking about leaving QTS:
 [Run OpenMediaVault on your QNAP NAS](https://medium.com/@nader.eloshaiker/run-openmediavault-on-your-qnap-nas-quiet-fans-working-leds-and-buttons-92e8fa514411) on Medium.
 
@@ -198,14 +203,14 @@ blurred.
 
 The [Quick start](#quick-start) above is all most people need. Either:
 
-- run `wget -O - https://nader-eloshaiker.github.io/omv-qnap-plugin/install | bash` as root (the
+- run `wget -O - https://nader-eloshaiker.github.io/openmediavault-qnap/install | bash` as root (the
   [script](docs/install) adds the package repository, installs and loads
   the drivers, and installs the plugin only if the driver recognises the
   board; it counts new installs with one anonymous
   [GoatCounter](https://www.goatcounter.com/) hit, skipped with
   `| bash -s -- --no-count`), or
 - download `openmediavault-qnap_<version>_all.deb` from the
-  [latest release](https://github.com/nader-eloshaiker/omv-qnap-plugin/releases/latest),
+  [latest release](https://github.com/nader-eloshaiker/openmediavault-qnap/releases/latest),
   **System › Plugins › Upload**, **Install**, then **System › QNAP ›
   Drivers › Set up drivers**: installs the
   [qnap8528](https://github.com/0xGiddi/qnap8528) and

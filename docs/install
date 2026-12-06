@@ -4,7 +4,7 @@
 # hardware (fans, LEDs, buttons), and sets up its drivers. Run it on the
 # NAS as root:
 #
-#   wget -O - https://nader-eloshaiker.github.io/omv-qnap-plugin/install | bash
+#   wget -O - https://nader-eloshaiker.github.io/openmediavault-qnap/install | bash
 #
 # The qnap8528 driver decides whether this machine is supported: the
 # script installs and loads the drivers first, and only if the driver
@@ -30,16 +30,16 @@
 # addresses, only the country it looks up from one. Reruns and updates
 # are not counted. --no-count skips it.
 #
-# https://github.com/nader-eloshaiker/omv-qnap-plugin
+# https://github.com/nader-eloshaiker/openmediavault-qnap
 
 # Everything runs from main() at the bottom, so bash reads the whole file
 # before doing anything: a cut-off download can't run half a script.
 
-SITE="https://nader-eloshaiker.github.io/omv-qnap-plugin"
+SITE="https://nader-eloshaiker.github.io/openmediavault-qnap"
 REPO="$SITE/apt/"
 SOURCES="/etc/apt/sources.list.d/omv-qnap.sources"
 KEYRING="/usr/share/keyrings/omv-qnap.asc"
-ISSUES="https://github.com/nader-eloshaiker/omv-qnap-plugin/issues"
+ISSUES="https://github.com/nader-eloshaiker/openmediavault-qnap/issues"
 DRIVERS=(qnap8528-dkms qm2mod-dkms)
 COUNTER="https://omv-qnap-plugin.goatcounter.com/count"
 ENE_MODELS="TS-464, TS-464EU, TR-464, TS-453D, Qu-X05 and others"
@@ -130,8 +130,16 @@ checks() {
 # entries with different keys make apt refuse to run). The package then
 # takes both files over.
 add_repository() {
-    [ -e "$SOURCES" ] && return 0
-    say "Adding the openmediavault-qnap package repository"
+    local moved=false
+    if [ -e "$SOURCES" ]; then
+        # Up to 8.0.16 the repository lived at github.io/omv-qnap-plugin,
+        # which went away when the project was renamed: move it over.
+        grep -q "^URIs: $REPO\$" "$SOURCES" && return 0
+        say "Moving the openmediavault-qnap package repository to $REPO"
+        moved=true
+    else
+        say "Adding the openmediavault-qnap package repository"
+    fi
     local tmp
     tmp="$(mktemp -d)"
     if ! wget -q -O "$tmp/omv-qnap.asc" "${REPO}omv-qnap.asc" ||
@@ -142,7 +150,7 @@ add_repository() {
     install -m 644 "$tmp/omv-qnap.asc" "$KEYRING"
     install -m 644 "$tmp/omv-qnap.sources" "$SOURCES"
     rm -rf "$tmp"
-    ADDED_REPO=true
+    $moved || ADDED_REPO=true
 }
 
 # Runs on every exit: take the repository away again if the plugin did

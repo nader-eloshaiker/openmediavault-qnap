@@ -5,9 +5,9 @@ Priority: optional
 Maintainer: Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13), dh-dkms, git, ca-certificates, python3
 Standards-Version: 4.7.2
-Homepage: https://github.com/nader-eloshaiker/omv-qnap-plugin
-Vcs-Git: https://github.com/nader-eloshaiker/omv-qnap-plugin.git
-Vcs-Browser: https://github.com/nader-eloshaiker/omv-qnap-plugin
+Homepage: https://github.com/nader-eloshaiker/openmediavault-qnap
+Vcs-Git: https://github.com/nader-eloshaiker/openmediavault-qnap.git
+Vcs-Browser: https://github.com/nader-eloshaiker/openmediavault-qnap
 
 Package: openmediavault-qnap
 Architecture: all

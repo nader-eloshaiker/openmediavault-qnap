@@ -17,14 +17,14 @@ optional but makes the report more useful), a root shell, and for part 2
 about 15 minutes standing at the NAS.
 
 ```sh
-wget https://raw.githubusercontent.com/nader-eloshaiker/omv-qnap-plugin/main/tools/model-test.py
+wget https://raw.githubusercontent.com/nader-eloshaiker/openmediavault-qnap/main/tools/model-test.py
 less model-test.py                         # it is short; read what it does
 sudo python3 model-test.py                 # part 1: read-only report
 sudo python3 model-test.py --interactive   # part 1 + part 2: checks at the box
 ```
 
 Both write `qnap-model-report.md`. Read it through, then open a
-[**Model test report**](https://github.com/nader-eloshaiker/omv-qnap-plugin/issues/new?template=model_test.yml)
+[**Model test report**](https://github.com/nader-eloshaiker/openmediavault-qnap/issues/new?template=model_test.yml)
 issue and paste it in.
 
 **Part 1, read-only.** Versions, the drivers and their kernel log lines,

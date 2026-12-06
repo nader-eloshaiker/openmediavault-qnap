@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Documentation
-    url: https://github.com/nader-eloshaiker/omv-qnap-plugin/tree/main/docs
+    url: https://github.com/nader-eloshaiker/openmediavault-qnap/tree/main/docs
     about: Architecture, hardware notes and testing guides.
   - name: Driver problems (qnap8528)
     url: https://github.com/0xGiddi/qnap8528/issues

@@ -100,7 +100,7 @@ brings nothing for an `Architecture: all` package. Keep `__pycache__` out of
    the changelog entry plus the driver versions. The release job then
    starts the Pages workflow on `main`, which rebuilds the apt repository
    from the new release. Check that
-   `https://nader-eloshaiker.github.io/omv-qnap-plugin/apt/Packages` lists
+   `https://nader-eloshaiker.github.io/openmediavault-qnap/apt/Packages` lists
    the new version a few minutes later.
 
 `debian/changelog` is the single source of the version (migrations are
@@ -113,7 +113,11 @@ attribution trailers.
 ## Install script and apt repository
 
 GitHub Pages (`.github/workflows/pages.yml`, source: GitHub Actions)
-publishes three things under <https://nader-eloshaiker.github.io/omv-qnap-plugin/>:
+publishes three things under <https://nader-eloshaiker.github.io/openmediavault-qnap/> (until
+December 2026 the repository was `omv-qnap-plugin` and everything lived
+under `github.io/omv-qnap-plugin/`, which is now a 404 by choice: no
+mirror, so old boxes fail loudly and the posts tell people to re-run the
+installer, which moves an old source file to the new address):
 
 - the website, built by Jekyll from `docs/` exactly as the old "deploy
   from /docs" setting did;

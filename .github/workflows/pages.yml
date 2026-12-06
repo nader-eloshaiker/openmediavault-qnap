@@ -1,8 +1,8 @@
 # Publishes GitHub Pages: the project website (built from docs/), the
 # install script and a signed apt repository with the latest release:
-#   https://nader-eloshaiker.github.io/omv-qnap-plugin/          website
-#   https://nader-eloshaiker.github.io/omv-qnap-plugin/install   install script
-#   https://nader-eloshaiker.github.io/omv-qnap-plugin/apt/      apt repository
+#   https://nader-eloshaiker.github.io/openmediavault-qnap/          website
+#   https://nader-eloshaiker.github.io/openmediavault-qnap/install   install script
+#   https://nader-eloshaiker.github.io/openmediavault-qnap/apt/      apt repository
 # CI starts it on main after publishing a release (a release made with
 # the workflow token does not trigger other workflows) and passes its
 # run ID, so the packages come from that run's artifact. Otherwise they
@@ -87,7 +87,7 @@ jobs:
             > "$RUNNER_TEMP/release.sha256"
           grep -qvE '^[0-9a-f]{64}  ' "$RUNNER_TEMP/release.sha256" && {
             echo "A release asset has no SHA-256 digest." >&2; exit 1; }
-          live="https://nader-eloshaiker.github.io/omv-qnap-plugin/apt/"
+          live="https://nader-eloshaiker.github.io/openmediavault-qnap/apt/"
           if [ -d release ]; then
             echo "Packages from the release run's artifact."
             for deb in $wanted; do cp "release/$deb" _site/apt/; done

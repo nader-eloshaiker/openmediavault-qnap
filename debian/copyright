@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: openmediavault-qnap
-Source: https://github.com/nader-eloshaiker/omv-qnap-plugin
+Source: https://github.com/nader-eloshaiker/openmediavault-qnap
 
 Files: *
 Copyright: 2026 Nader Eloshaiker

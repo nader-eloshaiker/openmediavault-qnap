@@ -6,7 +6,7 @@ Do not open a public issue, discussion or pull request for a security problem.
 
 Report it through GitHub's private vulnerability reporting:
 
-1. Open this repository's **Security** tab and choose **Report a vulnerability**, or go straight to [the report form](https://github.com/nader-eloshaiker/omv-qnap-plugin/security/advisories/new).
+1. Open this repository's **Security** tab and choose **Report a vulnerability**, or go straight to [the report form](https://github.com/nader-eloshaiker/openmediavault-qnap/security/advisories/new).
 2. Describe the problem: what is affected (for example the qnapd daemon, the OMV RPC service, the install script or the package repository), the version or commit, what an attacker could do, and how to see it happen.
 3. Submit. You need only a GitHub account. No email address or other contact details are exchanged.
 
@@ -26,7 +26,7 @@ Fixes go into the latest release; older releases are not patched. Problems in th
 In scope: everything this project ships.
 
 - The `openmediavault-qnap` package: the `qnapd` daemon (it runs as root), the OMV RPC service, salt states, web interface pages and dashboard widgets, and the files the package installs.
-- The install script (`https://nader-eloshaiker.github.io/omv-qnap-plugin/install`), the signed apt repository and its key.
+- The install script (`https://nader-eloshaiker.github.io/openmediavault-qnap/install`), the signed apt repository and its key.
 - The packaging of the `qnap8528-dkms` and `qm2mod-dkms` driver packages.
 
 Out of scope here, report to their own projects instead:
