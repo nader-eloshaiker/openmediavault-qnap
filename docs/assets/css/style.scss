@@ -38,3 +38,15 @@
 
 /* Headings jumped to from a link land below the sticky bar. */
 html { scroll-padding-top: 4rem; }
+
+/* The plugin's dashboard widgets as a faint watermark behind the banner. */
+.page-header { position: relative; overflow: hidden; }
+.page-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../../images/banner-widgets.png") center / cover no-repeat;
+  opacity: 0.12;
+  pointer-events: none;
+}
+.page-header > * { position: relative; }
