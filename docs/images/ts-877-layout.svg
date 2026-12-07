@@ -85,5 +85,5 @@
   <!-- Spare M.2 -->
   <rect class="off" x="480" y="450" width="450" height="80"/>
   <text class="b" x="500" y="482">Second M.2 SSD</text>
-  <text class="s" x="500" y="508">For a standby copy of the system (being set up)</text>
+  <text class="s" x="500" y="508">Standby copy of the system, with its own USB stick</text>
 </svg>
