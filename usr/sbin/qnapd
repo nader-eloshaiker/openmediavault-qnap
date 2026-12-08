@@ -279,6 +279,7 @@ class Settings:
         self.diskinterval = max(10, to_int(raw.get("diskinterval"), 60))
         self.ledstatus = to_bool(raw.get("ledstatus", True))
         self.leddisk = to_bool(raw.get("leddisk", True))
+        self.ledsleep = to_bool(raw.get("ledsleep", True))
         self.ledbrightness = min(100, max(0, to_int(
             raw.get("ledbrightness"), 100)))
         self.volumefull = min(100, max(50, to_int(raw.get("volumefull"), 95)))
@@ -549,9 +550,10 @@ class DiskTemps:
         self.failed = set()
         self.queried = {}   # dev -> (time, I/O count) of the last query
         self.readings = {}  # dev -> last (dev, label, temperature)
-        # Disks found in standby: asked again every poll, since smartctl
-        # -n standby leaves them asleep and they may wake without I/O.
-        self.asleep = set()
+        # Disks found in standby, with their I/O count at that query: asked
+        # again every poll, since smartctl -n standby leaves them asleep and
+        # they may wake without I/O. Any I/O since means awake.
+        self.asleep = {}
 
     def get(self, now):
         if self.last is None or now - self.last >= self.interval:
@@ -597,9 +599,9 @@ class DiskTemps:
             temp, passed = parse_smart(data)
             # smartctl exits with 2 for a disk in standby.
             if temp is None and proc.returncode == 2:
-                self.asleep.add(dev)
+                self.asleep[dev] = ios
             else:
-                self.asleep.discard(dev)
+                self.asleep.pop(dev, None)
             if temp is not None:
                 self.readings[dev] = (dev, dev, temp)
                 result.append(self.readings[dev])
@@ -881,10 +883,31 @@ def bay_slot(led_name):
     return None
 
 
+SPINDOWN_STATUS = "/run/spindownd/status.json"
+# spindownd writes its status every 30 s; older means it is not running.
+SPINDOWN_STALE_SECONDS = 300
+
+
+def spindown_asleep(path=None):
+    """Disks that openmediavault-spindown put to sleep (or found asleep),
+    from its status file: [sdX]. Empty if it is not installed or stale."""
+    try:
+        with open(path or SPINDOWN_STATUS) as f:
+            status = json.load(f)
+        if time.time() - float(status.get("timestamp", 0)) > \
+                SPINDOWN_STALE_SECONDS:
+            return []
+        return [d["device"] for d in status.get("disks", [])
+                if d.get("state") == "standby" and d.get("device")]
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return []
+
+
 class DiskLeds:
     """Disk LEDs, QTS style: green when a disk is present, blinking green
     on I/O, red when S.M.A.R.T. fails or a ZFS/md array has faulted the
-    disk, off for an empty slot.
+    disk, off for an empty slot. With sleep_flash, a disk in standby shows
+    a short green flash every few seconds, like a laptop's sleep light.
 
     - Bays (qnap8528::hddN, 0 off / 1 green / 2 red): bay N is the disk on
       SATA port N (ataN), so it survives sdX renaming (verified on a
@@ -895,6 +918,11 @@ class DiskLeds:
 
     Activity comes from /sys/block/<disk>/stat, which never wakes a sleeping
     disk. A thread polls it and is the only writer of these LEDs.
+
+    Sleep comes from what the daemon already knows, never from a new disk
+    query (a query restarts an awake drive's standby timer): DiskTemps'
+    smartctl -n standby results and openmediavault-spindown's status file.
+    Any I/O since then means the disk is awake again.
     """
 
     POLL_SECONDS = 0.25
@@ -902,10 +930,17 @@ class DiskLeds:
     ACTIVE_HOLD_SECONDS = 1.0
     # Inside qnap8528's hardware blink window for disk LEDs (80-140 ms).
     BLINK_MS = 100
+    # Sleep flash: outside that window, so the kernel blinks it in
+    # software, but that is only two LED writes every 3.5 s.
+    SLEEP_ON_MS = 200
+    SLEEP_OFF_MS = 3300
 
-    def __init__(self, bay_activity=False, model=None):
+    def __init__(self, bay_activity=False, model=None, sleep_flash=False):
         # Blink bays on I/O; only for HW_ACTIVITY_BLINK_MODELS (see there).
         self.bay_activity = bay_activity
+        self.sleep_flash = sleep_flash
+        # {disk: I/O count when it was last known to be asleep}
+        self.asleep = {}
         self.bay_ports = BAY_PORTS.get(model)
         self.slots = []
         self.errors = set()
@@ -978,11 +1013,19 @@ class DiskLeds:
                 result[(parts[domain + 1], port_no)] = os.path.basename(block)
         return result
 
-    def update(self, errors):
-        """Called from the control loop: rediscover slots (hot swap) and set
-        the disks to show as failed."""
+    def update(self, errors, asleep=None):
+        """Called from the control loop: rediscover slots (hot swap), set
+        the disks to show as failed and the disks known to be asleep
+        ({disk: I/O count at the check}, plus openmediavault-spindown's)."""
         self.discover()
         self.errors = set(errors)
+        if not self.sleep_flash:
+            return
+        found = dict(asleep or {})
+        for dev in spindown_asleep():
+            # Keep the count from when it was first seen asleep.
+            found.setdefault(dev, self.asleep.get(dev, io_count(dev)))
+        self.asleep = found
 
     def locate_requests(self):
         """{slot id: expiry} from LOCATE_FILE, re-read when it changes."""
@@ -1021,14 +1064,20 @@ class DiskLeds:
             self.counters[dev] = ios
         if now - self.last_io.get(dev, -1e9) < self.ACTIVE_HOLD_SECONDS:
             return "active"
+        if dev in self.asleep and self.asleep[dev] is not None and \
+                self.counters.get(dev) == self.asleep[dev]:
+            return "sleep"
         return "on"
 
-    def blink(self, led):
+    def blink(self, led, on_ms=None, off_ms=None):
         write(os.path.join(led, "trigger"), "timer")
-        for name in ("delay_on", "delay_off"):
+        for name, ms in (("delay_on", on_ms), ("delay_off", off_ms)):
             path = os.path.join(led, name)
             if os.path.exists(path):
-                write(path, self.BLINK_MS)
+                write(path, ms or self.BLINK_MS)
+
+    def sleep_blink(self, led):
+        self.blink(led, self.SLEEP_ON_MS, self.SLEEP_OFF_MS)
 
     def show(self, kind, leds, state):
         for led in leds:
@@ -1036,10 +1085,12 @@ class DiskLeds:
         if kind == "bay":
             led, = leds
             write(os.path.join(led, "brightness"),
-                  {"off": 0, "on": 1, "active": 1, "error": 2,
+                  {"off": 0, "on": 1, "active": 1, "sleep": 1, "error": 2,
                    "locate": 2}[state])
             if state in ("active", "locate"):  # Locate = blinking red.
                 self.blink(led)
+            elif state == "sleep":
+                self.sleep_blink(led)
             return
         green, red = leds
         # Locate blinks red 1 with the timer trigger, like activity (the
@@ -1047,9 +1098,11 @@ class DiskLeds:
         write(os.path.join(red, "brightness"),
               1 if state in ("error", "locate") else 0)
         write(os.path.join(green, "brightness"),
-              1 if state in ("on", "active") else 0)
+              1 if state in ("on", "active", "sleep") else 0)
         if state == "active":
             self.blink(green)
+        elif state == "sleep":
+            self.sleep_blink(green)
         elif state == "locate":
             self.blink(red)
 
@@ -1066,7 +1119,7 @@ class DiskLeds:
                 self.show(kind, leds, state)
                 self.shown[leds] = state
             except OSError as e:
-                if state == "active":
+                if state in ("active", "sleep"):
                     # No timer trigger: stay solid green.
                     self.shown[leds] = state
                 else:
@@ -1120,7 +1173,8 @@ class DiskLeds:
         for kind, leds, dev, _ in self.slots:
             state = self.state(dev, now)
             try:
-                self.show(kind, leds, "on" if state == "active" else state)
+                self.show(kind, leds,
+                          "on" if state in ("active", "sleep") else state)
             except OSError:
                 pass
 
@@ -2193,7 +2247,7 @@ class Daemon:
         model = identity().get("model")
         if settings.leddisk:
             self.disk_leds = DiskLeds(model in HW_ACTIVITY_BLINK_MODELS,
-                                      model)
+                                      model, settings.ledsleep)
             if model not in HW_ACTIVITY_BLINK_MODELS:
                 log.info("Bay activity blink off: not verified to blink in "
                          "hardware on %s", model or "this model")
@@ -2332,7 +2386,8 @@ class Daemon:
 
         errors = self.disk_errors(now)
         if self.disk_leds:
-            self.disk_leds.update(errors)
+            self.disk_leds.update(errors,
+                                  self.disks.asleep if self.disks else None)
         storage = self.storage[2:]
         local = time.localtime()
         brightness = panel_brightness(self.settings,

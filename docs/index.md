@@ -38,7 +38,8 @@ the way it did under QTS. No command line needed.
   read its temperature.
 - ✅ **Lights that mean something.** The status light turns red or blinks
   when a fan fails or a disk or pool has a problem. Disk bay lights show
-  activity and errors. Blink a bay's light to find the right disk.
+  activity and errors, and a sleeping disk's light gives a short flash
+  every few seconds. Blink a bay's light to find the right disk.
   Dim the front panel at night.
 - ✅ **Buttons and beeps.** Make the USB Copy and Reset buttons run an OMV
   task. Optional QTS-style beeps at boot and on problems.

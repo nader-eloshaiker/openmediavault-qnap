@@ -630,7 +630,9 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 		$this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
 		$status = $this->qnapd(["status", "--json"]);
 		$states = ["off" => gettext("Off (empty)"), "on" => gettext("Green"),
-			"active" => gettext("Green, busy"), "error" => gettext("Red (fault)"),
+			"active" => gettext("Green, busy"),
+			"sleep" => gettext("Green flash (asleep)"),
+			"error" => gettext("Red (fault)"),
 			"locate" => gettext("Blinking red (locating)")];
 		$slots = $status['slots'] ?? [];
 		foreach ($slots as &$slot) {

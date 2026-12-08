@@ -126,6 +126,8 @@ The story behind it, for QNAP owners thinking about leaving QTS:
 - Disk bay and QM2 slot LEDs: present, activity and error (S.M.A.R.T.,
   faulted ZFS or md member). On the TS-877 that includes the 2.5" SSD
   bays and the M.2 slots.
+- A sleeping disk's LED gives a short green flash every few seconds, like
+  a laptop's sleep light. Checking for sleep never wakes the disk.
 - Locate: blink a bay's or QM2 slot's LED red for 10 minutes from the
   Disks page.
 - Front panel brightness with an optional night schedule.

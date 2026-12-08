@@ -51,6 +51,7 @@ class FakeSysfs(unittest.TestCase):
         qnapd.IDENTITY_FILE = os.path.join(self.root, "identity.json")
         qnapd.KERNEL_LOG_COMMANDS = ()  # Never read the real dmesg.
         qnapd.LOCATE_FILE = os.path.join(self.root, "run", "locate.json")
+        qnapd.SPINDOWN_STATUS = os.path.join(self.root, "run", "spindownd.json")
         qnapd.MOUNTS_FILE = os.path.join(self.root, "mounts")  # None.
         qnapd.INPUT_DIR = os.path.join(self.root, "input")  # No devices.
         qnapd.CPUINFO_FILE = os.path.join(self.root, "cpuinfo")  # None.
@@ -862,7 +863,10 @@ class TestDiskLeds(FakeSysfs):
         disks = qnapd.DiskTemps(60)
         with unittest.mock.patch.object(qnapd.subprocess, "run", smartctl):
             self.assertEqual(disks.get(0), [])
+            # Asleep, with the I/O count at the check (for the disk LEDs).
+            self.assertEqual(disks.asleep, {"sda": 15, "sdb": 2})
             self.assertEqual(disks.get(60), [("sda", "sda", 40.0)])
+            self.assertEqual(disks.asleep, {"sdb": 2})
 
     def test_no_software_blink_on_unverified_models(self):
         """Bays without EC hardware blink would make the kernel blink them
@@ -878,6 +882,71 @@ class TestDiskLeds(FakeSysfs):
             json.dumps({"bay1": qnapd.time.time() + 600}))
         leds.poll(now=0.5)  # Locate blinks in hardware on every model.
         self.assertEqual(self.hdd(1, "trigger"), "timer")
+
+    def sda_io(self, reads):
+        put(self.root, "devices/pci0000:00/0000:00:12.0/ata1/host0/"
+            "target0:0:0/0:0:0:0/block/sda/stat",
+            "%d 0 0 0 5 0 0 0 0 0 0" % reads)
+
+    def test_sleeping_disk_flashes(self):
+        for name in ("delay_on", "delay_off"):
+            put(self.root, "class/leds/qnap8528::hdd1/" + name, "0")
+        leds = qnapd.DiskLeds(sleep_flash=True)
+        leds.poll(now=0)
+        self.assertEqual(self.hdd(1, "trigger"), "none")
+        # DiskTemps found sda asleep at I/O count 15 (10 reads + 5 writes).
+        leds.update(set(), {"sda": 15})
+        leds.poll(now=5)
+        self.assertEqual(
+            [self.hdd(1, a) for a in ("brightness", "trigger", "delay_on",
+                                      "delay_off")],
+            ["1", "timer", "200", "3300"])
+        self.assertEqual(leds.snapshot()[0]["state"], "sleep")
+        # I/O wakes it: solid green again, although the last check said
+        # asleep.
+        self.sda_io(11)
+        leds.poll(now=10)
+        self.assertEqual((self.hdd(1, "brightness"), self.hdd(1, "trigger")),
+                         ("1", "none"))
+        leds.update(set(), {"sda": 15})
+        leds.poll(now=20)
+        self.assertEqual(self.hdd(1, "trigger"), "none")
+        # Asleep again at the new count; on shutdown the light stays solid.
+        leds.update(set(), {"sda": 16})
+        leds.poll(now=30)
+        self.assertEqual(self.hdd(1, "trigger"), "timer")
+        leds.finish()
+        self.assertEqual((self.hdd(1, "brightness"), self.hdd(1, "trigger")),
+                         ("1", "none"))
+
+    def test_sleep_flash_off(self):
+        leds = qnapd.DiskLeds(sleep_flash=False)
+        leds.update(set(), {"sda": 15})
+        leds.poll(now=5)
+        self.assertEqual((self.hdd(1, "brightness"), self.hdd(1, "trigger")),
+                         ("1", "none"))
+
+    def test_sleep_from_spindown_plugin(self):
+        status = {"timestamp": qnapd.time.time(),
+                  "disks": [{"device": "sda", "state": "standby"},
+                            {"device": "sdb", "state": "active"}]}
+        put(self.root, "run/spindownd.json", json.dumps(status))
+        self.assertEqual(qnapd.spindown_asleep(), ["sda"])
+        leds = qnapd.DiskLeds(sleep_flash=True)
+        leds.update(set())
+        leds.poll(now=5)
+        self.assertEqual(self.hdd(1, "trigger"), "timer")
+        # The count from when it was first seen asleep is kept.
+        self.sda_io(11)
+        leds.update(set())
+        leds.poll(now=10)
+        self.assertEqual(self.hdd(1, "trigger"), "none")
+        # A stale file (spindownd stopped) or garbage counts for nothing.
+        status["timestamp"] -= 3600
+        put(self.root, "run/spindownd.json", json.dumps(status))
+        self.assertEqual(qnapd.spindown_asleep(), [])
+        put(self.root, "run/spindownd.json", "{")
+        self.assertEqual(qnapd.spindown_asleep(), [])
 
     def test_failsafe_stops_blinking(self):
         put(self.root, "class/leds/qnap8528::hdd1/trigger", "[timer]")

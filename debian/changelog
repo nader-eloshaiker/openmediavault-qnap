@@ -4,6 +4,12 @@ openmediavault-qnap (8.0.18) stable; urgency=low
     live bars for the fan duty of each fan group and for every
     temperature against the reading that sends the fans to full speed.
     A bar turns to the warning colour within 10 degrees of that point.
+  * A sleeping disk's light now gives a short green flash every 3.5
+    seconds, like a laptop's sleep light (System > QNAP > Front panel:
+    Show sleeping disks, on by default). qnapd learns that a disk sleeps
+    from its own standby-safe checks and from openmediavault-spindown,
+    never from a new disk query, so it does not wake disks or keep them
+    awake.
 
  -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Sun, 06 Dec 2026 23:14:18 +1100
 
