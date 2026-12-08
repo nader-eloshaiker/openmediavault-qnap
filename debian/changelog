@@ -10,8 +10,12 @@ openmediavault-qnap (8.0.18) stable; urgency=low
     from its own standby-safe checks and from openmediavault-spindown,
     never from a new disk query, so it does not wake disks or keep them
     awake.
+  * Reminder: the project moved to openmediavault-qnap in 8.0.17. A NAS
+    that installed 8.0.11 to 8.0.16 still looks for updates at the old
+    address and can't see this release. Run the install command from
+    the website once to move it.
 
- -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Sun, 06 Dec 2026 23:14:18 +1100
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Tue, 08 Dec 2026 21:32:32 +1100
 
 openmediavault-qnap (8.0.17) stable; urgency=low
 
