@@ -143,6 +143,7 @@ a subset, so each page posts only its own fields; the last three share
 | `loadqm2` | bool / false — load `qm2mod` at boot | Drivers | 1 |
 | `rebootefi` | bool / **true** (fixes reboot hangs; on for new installs) | Power | 1 |
 | `leddisk` (activity/error/locate) | bool | Front panel | 2 |
+| `ledsleep` (short green flash for sleeping disks, 8.0.18) | bool / true | Front panel | 2 |
 | `ledschedule` (night brightness + times) | | Front panel | 2 |
 | `copyaction`, `copycommand` | none\|command | Buttons | 3 |
 | `resetaction`, `resetcommand`, `resethold` | none\|command, 3 s | Buttons | 3 |

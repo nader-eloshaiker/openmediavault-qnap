@@ -47,7 +47,8 @@ the Status page and dashboard widget as a `Storage` row.
 
 | State | Bay LED | QM2 slot LEDs |
 |-|-|-|
-| disk present, idle or asleep | green | green on, red off |
+| disk present, idle | green | green on, red off |
+| disk asleep (`ledsleep`, 8.0.18) | green, 200 ms flash every 3.5 s (kernel timer) | green, same flash |
 | I/O in the last second | green, 100 ms hardware blink | green, kernel timer blink |
 | failed S.M.A.R.T. or faulted ZFS/md member | red | red on, green off |
 | empty | off | both off |
@@ -73,8 +74,21 @@ the Status page and dashboard widget as a `Storage` row.
   to software blinking through the EC (a write every ~100 ms per LED,
   flooding the EC lock), so bays show present / error only. QM2 slots
   blink through qm2mod and are not affected.
-- One thread owns all disk LEDs; clean stop leaves present/error colours,
-  `failsafe` stops any blinking.
+- Asleep (8.0.18, `ledsleep`): known only from what qnapd already has,
+  never from a new disk query (a query restarts an awake drive's standby
+  timer, see [disk-sleep.md](../disk-sleep.md)). Sources: `DiskTemps`'
+  `smartctl -n standby` results (exit status 2), stored with the disk's
+  I/O count at that check, and openmediavault-spindown's
+  `/run/spindownd/status.json` (`state: standby`, ignored if older than
+  5 minutes). Any I/O since then means awake. A disk that falls asleep by
+  its own timer is seen at its next check (up to 30 minutes for an idle
+  disk); with the spindown plugin, within a control cycle.
+- The sleep flash is outside the EC's hardware blink window, so the kernel
+  blinks it in software on every model, but that is only two EC writes
+  per LED every 3.5 s, not the ~10 a second that rules out software
+  activity blinking.
+- One thread owns all disk LEDs; clean stop leaves present/error colours
+  (a sleeping disk solid green), `failsafe` stops any blinking.
 
 ## Panel brightness and night schedule
 

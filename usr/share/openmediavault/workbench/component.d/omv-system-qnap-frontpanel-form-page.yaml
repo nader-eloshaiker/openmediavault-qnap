@@ -21,6 +21,17 @@ data:
         label: _("Use the disk lights")
         value: true
         hint: _("One light per drive bay and per QM2 card slot. Green when a disk is in the slot, flickering while it is busy, red when the disk reports a fault or has failed out of its disk group.")
+      - type: checkbox
+        name: ledsleep
+        label: _("Show sleeping disks")
+        value: true
+        hint: _("A sleeping disk's light gives a short green flash every few seconds, like a laptop's sleep light. The light changes at the next disk check, so it can take a while after the disk falls asleep. With the openmediavault-spindown plugin it changes as soon as that plugin puts the disk to sleep.")
+        modifiers:
+          - type: visible
+            constraint:
+              operator: truthy
+              arg0:
+                prop: leddisk
       - type: numberInput
         name: ledbrightness
         label: _("Light brightness (%)")
