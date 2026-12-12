@@ -305,9 +305,10 @@ class Settings:
         cycle = to_int(raw.get("lcdcycle"), 0)
         self.lcdcycle = 0 if cycle <= 0 else min(3600, max(3, cycle))
         # Rendered by salt from the chosen Scheduled Tasks:
-        # {"script": ..., "user": ...} or absent.
+        # {"script": ..., "user": ...} or absent; Reset can also be
+        # {"action": "shutdown"|"reboot"}.
         self.usbcopy = self._task(raw.get("usbcopy"))
-        self.reset = self._task(raw.get("reset"))
+        self.reset = self._task(raw.get("reset"), actions=True)
         self.use = {src: to_bool(raw.get("use" + src, True))
                     for src in SOURCES}
         if self.fanmode in PRESETS:
@@ -333,7 +334,10 @@ class Settings:
         self.ranges["qm2"] = self.ranges["nvme"]
 
     @staticmethod
-    def _task(value):
+    def _task(value, actions=False):
+        if (actions and isinstance(value, dict)
+                and value.get("action") in POWER_ACTIONS):
+            return {"action": value["action"]}
         if isinstance(value, dict) and isinstance(value.get("script"), str):
             return {"script": value["script"],
                     "user": str(value.get("user") or "root")}
@@ -1401,8 +1405,27 @@ class UsbLed:
             log.warning("Failed to set USB LED: %s", e)
 
 
+# What holding Reset can do besides a task: the commands OMV's Power menu
+# runs, so systemd stops everything cleanly (qnapd last hands the fans to
+# the EC, as on any shutdown).
+POWER_ACTIONS = {"shutdown": ["systemctl", "poweroff"],
+                 "reboot": ["systemctl", "reboot"]}
+
+
 def run_task(task):
-    """Run an OMV Scheduled Task's script as its user; True on exit 0."""
+    """Run an OMV Scheduled Task's script as its user, or shut down or
+    restart the NAS ({"action": ...}); True on exit 0."""
+    if "action" in task:
+        cmd = POWER_ACTIONS.get(task["action"])
+        if not cmd:
+            return False
+        log.warning("Reset button: %s", " ".join(cmd))
+        try:
+            return subprocess.run(cmd, stdin=subprocess.DEVNULL,
+                                  capture_output=True).returncode == 0
+        except OSError as e:
+            log.warning("Cannot run %s: %s", " ".join(cmd), e)
+            return False
     script, user = task["script"], task.get("user") or "root"
     if not TASK_SCRIPT.match(script) or not os.access(script, os.X_OK):
         log.warning("Scheduled task %s not found; save it in OMV first",
@@ -1425,7 +1448,8 @@ def run_task(task):
 
 class Buttons:
     """The qnap8528 buttons. USB Copy runs its Scheduled Task when released;
-    Reset runs its task when held RESET_HOLD seconds (longer holds are
+    Reset runs its task, or shuts down or restarts the NAS, when held
+    RESET_HOLD seconds (longer holds are
     reserved, as in QTS); chassis open is logged and mailed. One task runs
     at a time."""
 

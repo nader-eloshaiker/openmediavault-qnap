@@ -1224,6 +1224,29 @@ class TestButtons(FakeSysfs):
         self.assertEqual(self.ran, [TASK])
         self.assertEqual(self.beeper.beeps, ["reset"])
 
+    def test_reset_can_shut_down_or_restart(self):
+        for action in ("shutdown", "reboot"):
+            self.ran = []
+            b = self.buttons(reset={"action": action})
+            self.assertEqual(b.settings.reset, {"action": action})
+            with unittest.mock.patch.object(
+                    qnapd, "run_task", self.real_run_task), \
+                    unittest.mock.patch.object(qnapd.subprocess, "run") as run:
+                run.return_value.returncode = 0
+                self.assertIsNone(self.press(b, qnapd.BTN_RESET, 1))
+                run.assert_not_called()
+                self.assertEqual(self.press(b, qnapd.BTN_RESET, 4), "reset")
+            run.assert_called_once()
+            self.assertEqual(run.call_args[0][0],
+                             qnapd.POWER_ACTIONS[action])
+
+    def test_unknown_reset_action_ignored(self):
+        s = qnapd.Settings({"reset": {"action": "halt"},
+                            "usbcopy": {"action": "shutdown"}})
+        self.assertIsNone(s.reset)
+        self.assertIsNone(s.usbcopy)
+        self.assertFalse(self.real_run_task({"action": "halt"}))
+
     def test_chassis_open_mails(self):
         sent = []
         with unittest.mock.patch.object(

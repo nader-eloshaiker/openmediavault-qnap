@@ -24,14 +24,17 @@
 {% set _ = config.update({'notify': (email_config.enable | to_bool) and
   (notification | length > 0 and notification[0].enable | to_bool)}) %}
 # Buttons: the script OMV writes for each chosen Scheduled Task, and its
-# user (qnapd runs it; a deleted task means no action).
+# user (qnapd runs it; a deleted task means no action). Reset can also
+# shut down or restart the NAS: {'action': 'shutdown'|'reboot'}.
 {% set scripts_dir = salt['pillar.get']('default:OMV_CRONSCRIPTS_DIR',
   '/var/lib/openmediavault/cron.d') %}
 {% set script_prefix = salt['pillar.get'](
   'default:OMV_CRONTAB_USERDEFINED_PREFIX', 'userdefined-') %}
 {% for button in ['usbcopy', 'reset'] %}
 {% set uuid = config.get(button ~ 'task', '') %}
-{% if uuid %}
+{% if button == 'reset' and uuid in ['shutdown', 'reboot'] %}
+{% set _ = config.update({button: {'action': uuid}}) %}
+{% elif uuid %}
 {% set jobs = salt['omv_conf.get_by_filter']('conf.system.cron.job',
   {'operator': 'stringEquals', 'arg0': 'uuid', 'arg1': uuid}) %}
 {% if jobs | length > 0 %}

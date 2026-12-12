@@ -44,7 +44,8 @@ buttons don't work. The **openmediavault-qnap** plugin fixes that:
   own curve, based on CPU, system, disk and NVMe temperatures.
 - **Front lights**: the status light shows system health, the disk bay
   lights show activity and faults, and you can dim them at night.
-- **Buttons**: USB Copy and Reset can run tasks you choose.
+- **Buttons**: hold Reset to shut down or restart the NAS; USB Copy and
+  Reset can run tasks you choose.
 - **Beeps**: optional QTS-style warnings through the buzzer.
 - **Alerts**: emails when a fan stops, a disk gets too hot or a pool
   has a problem.
@@ -609,13 +610,18 @@ blinks while it copies and stays on for 10 seconds when it is done. If
 the stick isn't there or the copy fails, the light goes out and (with
 beeps on) you hear three short beeps.
 
-The Reset button works the same way: pick a task under **When Reset is
-held for 3 seconds, run**.
+The Reset button can do more. Under **When Reset is held for 3 seconds**
+pick **Shut down the NAS** or **Restart the NAS** (a clean shutdown or
+restart, the same as OMV's Power menu), or one of your tasks.
 
 ![Buttons](../images/buttons.jpg)
 
 Unlike QTS, the Reset button never resets your password or network: it
-only runs the task you choose, if any.
+only does what you choose, if anything.
+
+The Power button needs no setting: a short press shuts OMV down
+cleanly. Don't hold it: after 5 seconds the NAS cuts the power at once,
+like pulling the plug.
 
 ### Keep up to date
 
