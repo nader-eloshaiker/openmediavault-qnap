@@ -619,6 +619,10 @@ restart, the same as OMV's Power menu), or one of your tasks.
 Unlike QTS, the Reset button never resets your password or network: it
 only does what you choose, if anything.
 
+The Power button needs no setting: a short press shuts OMV down
+cleanly. Don't hold it: after 5 seconds the NAS cuts the power at once,
+like pulling the plug.
+
 ### Keep up to date
 
 - **System > Update Management** updates everything: OMV, Debian, and
