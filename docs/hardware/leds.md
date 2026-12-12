@@ -33,6 +33,7 @@ Highest wins:
 | fault | solid red | fan stopped, no sensors, cannot set PWM; a pool FAULTED / UNAVAIL / SUSPENDED; a ZFS pool or local filesystem at least `volumefull` % used (default 95) |
 | degraded / service failed | blinking red | a pool DEGRADED or an md array with a missing member (`[U_]`); `failsafe` after a crash |
 | rebuilding | green/red alternating (`status/blink_bicolor`; red blink if the driver has `blink_sw_only`) | ZFS resilver, md recovery / resync / reshape |
+| Reset held (above all) | blinking red | from 3 s into a Reset hold when Reset has an action, so the user knows to let go; back to normal at 10 s, when the task ends, or stays until a shutdown or restart (`StatusLed.hold()`, 8.0.20) |
 | starting | blinking green | daemon start |
 | ok | solid green | |
 

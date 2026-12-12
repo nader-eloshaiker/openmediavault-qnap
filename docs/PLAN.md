@@ -345,7 +345,10 @@ qnap8528's `examples/qnap-set-status.sh`.
     / `reboot`, the commands behind OMV's Power menu). USB Copy stays
     task-only (decided 2026-12-12). Verified on the TS-877 2026-12-12:
     a 4.6 s hold logged "Reset button: systemctl reboot" and the NAS
-    restarted cleanly.
+    restarted cleanly. 8.0.20: from 3 s into the hold (when Reset has an
+    action) the status LED blinks red, and the beep moves there, so the
+    user knows to let go; back to normal at 10 s or when a task ends;
+    a shutdown or restart keeps it blinking (user request 2026-12-12).
   - **Chassis open**: log + mail (when the QNAP notification is on).
 - Power button stays with systemd-logind (ACPI). Document
   `HandlePowerKey=` in `/etc/systemd/logind.conf` instead of reimplementing.

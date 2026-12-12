@@ -1,3 +1,12 @@
+openmediavault-qnap (8.0.20) stable; urgency=low
+
+  * Reset button: 3 seconds into a hold the status light blinks red (and
+    the beep sounds, if beeps are on), so you know when to let go. Held
+    for 10 seconds, the light goes back to normal and nothing happens.
+    Only when Reset has an action set on the Buttons page.
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Sat, 12 Dec 2026 20:40:44 +1100
+
 openmediavault-qnap (8.0.19) stable; urgency=low
 
   * Reset button: holding it for 3 seconds can now shut down or restart

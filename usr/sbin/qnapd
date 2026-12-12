@@ -1261,16 +1261,42 @@ class StatusLed:
         "fault": (2, False),
         # Green/red alternating (EC bicolour blink), e.g. a RAID rebuild.
         "rebuilding": (1, False),
+        # Reset held long enough: let go now (Buttons.hold()).
+        "acknowledge": (2, True),
     }
 
     def __init__(self, name="qnap8528::status"):
         self.path = sysfs("class", "leds", name)
-        self.state = None
+        self.state = None     # what the LED shows
+        self.wanted = None    # what the control loop asked for
+        self.override = None  # a button's state, shown instead
+        self.lock = threading.Lock()
 
     def present(self):
         return os.path.isdir(self.path)
 
     def set(self, state):
+        """The control loop's state; held back while a button overrides."""
+        with self.lock:
+            self.wanted = state
+            if self.override is None:
+                self._show(state)
+
+    def hold(self, state):
+        """Show a button's state until release()."""
+        with self.lock:
+            self.override = state
+            self._show(state)
+
+    def release(self):
+        with self.lock:
+            if self.override is None:
+                return
+            self.override = None
+            if self.wanted is not None:
+                self._show(self.wanted)
+
+    def _show(self, state):
         if state == self.state or not self.present():
             return
         brightness, blink = self.STATES[state]
@@ -1448,19 +1474,25 @@ def run_task(task):
 
 class Buttons:
     """The qnap8528 buttons. USB Copy runs its Scheduled Task when released;
-    Reset runs its task, or shuts down or restarts the NAS, when held
-    RESET_HOLD seconds (longer holds are
-    reserved, as in QTS); chassis open is logged and mailed. One task runs
-    at a time."""
+    Reset runs its task, or shuts down or restarts the NAS, when released
+    after RESET_HOLD to RESET_LONG seconds (longer holds are reserved, as
+    in QTS); from RESET_HOLD seconds the status LED blinks red so the user
+    knows to let go. Chassis open is logged and mailed. One task runs at
+    a time."""
 
     RESET_HOLD = 3
     RESET_LONG = 10
     DONE_SECONDS = 10  # USB LED solid after a successful copy
 
-    def __init__(self, settings, beeper, usb_led=None):
+    def __init__(self, settings, beeper, usb_led=None, status_led=None):
         self.settings = settings
         self.beeper = beeper
         self.usb_led = usb_led or UsbLed()
+        # Blinks red from RESET_HOLD seconds into a Reset hold, so the user
+        # knows to let go; back to normal at RESET_LONG or when done.
+        self.status_led = status_led or StatusLed()
+        self.timer = threading.Timer  # replaced in tests
+        self.reset_timers = []
         self.pressed = {}
         self.busy = threading.Lock()
         self.stop = threading.Event()
@@ -1470,6 +1502,13 @@ class Buttons:
         """One key event (value 1 press, 0 release); returns the action."""
         if value == 1:
             self.pressed[code] = now
+            if code == BTN_RESET and self.settings.reset:
+                self.reset_timers = [
+                    self.timer(self.RESET_HOLD, self.acknowledge),
+                    self.timer(self.RESET_LONG, self.status_led.release)]
+                for t in self.reset_timers:
+                    t.daemon = True
+                    t.start()
             if code == BTN_CHASSIS:
                 log.warning("Chassis opened")
                 if self.settings.notify:
@@ -1486,11 +1525,22 @@ class Buttons:
             return self.start_task("usbcopy", self.settings.usbcopy)
         if code == BTN_RESET:
             log.info("Reset held %.1f s", held)
+            for t in self.reset_timers:
+                t.cancel()
+            self.reset_timers = []
             if held >= self.RESET_LONG or held < self.RESET_HOLD:
+                self.status_led.release()
                 return None
-            self.beeper.beep("reset")
-            return self.start_task("reset", self.settings.reset)
+            if not self.start_task("reset", self.settings.reset):
+                self.status_led.release()
+                return None
+            return "reset"
         return None
+
+    def acknowledge(self):
+        """RESET_HOLD seconds into a Reset hold: blink red, one beep."""
+        self.status_led.hold("acknowledge")
+        self.beeper.beep("reset")
 
     def start_task(self, name, task):
         if not task:
@@ -1509,6 +1559,9 @@ class Buttons:
                 self.usb_led.set("blink")
             ok = run_task(task)
             log.info("%s task %s", name, "finished" if ok else "failed")
+            if name == "reset" and "action" not in task:
+                # A power action keeps blinking until the NAS goes down.
+                self.status_led.release()
             if name == "usbcopy":
                 self.usb_led.set("on" if ok else "off")
                 if ok:
@@ -2280,10 +2333,10 @@ class Daemon:
         self.brightness = None  # Front panel brightness last written.
         self.notifier = Notifier(settings.notify)
         self.beeper = Beeper(settings.beep)
-        self.buttons = Buttons(settings, self.beeper)
+        self.led = StatusLed()
+        self.buttons = Buttons(settings, self.beeper, status_led=self.led)
         self.fan_beep = None  # when the fan-failure alarm last sounded
         self.storage_seen = None  # storage state at the last step
-        self.led = StatusLed()
         self.chassis = Zone("chassis", MIN_PWM_CHASSIS)
         # [(Zone, pwm path, sources)] when the model's fan groups follow
         # different sources (FAN_GROUPS); otherwise one chassis zone.
