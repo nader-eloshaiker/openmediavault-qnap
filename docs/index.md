@@ -165,6 +165,14 @@ Installing OpenMediaVault itself takes a USB stick, a keyboard and a
 screen (or some patience). The
 [guide](guide/qts-to-omv.md) walks you through it.
 
+### My QNAP won't boot OMV from its internal disks
+
+Some x86 QNAPs, like the TS-877, have a BIOS with no SATA boot driver, so
+OMV on an internal disk or M.2 SSD won't start. See
+[Boot Bridge](https://nader-eloshaiker.github.io/boot-bridge/): a USB
+stick that finds OMV on the internal disks and starts it. It is tested on
+the TS-877 only so far.
+
 ### Can I go back to QTS?
 
 Usually, yes. On most models QTS lives on a small flash chip inside the
