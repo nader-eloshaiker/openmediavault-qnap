@@ -343,7 +343,9 @@ qnap8528's `examples/qnap-set-status.sh`.
     Since 8.0.19 it can also shut down or restart the NAS
     (`resettask` = `shutdown` / `reboot`; qnapd runs `systemctl poweroff`
     / `reboot`, the commands behind OMV's Power menu). USB Copy stays
-    task-only (decided 2026-12-12).
+    task-only (decided 2026-12-12). Verified on the TS-877 2026-12-12:
+    a 4.6 s hold logged "Reset button: systemctl reboot" and the NAS
+    restarted cleanly.
   - **Chassis open**: log + mail (when the QNAP notification is on).
 - Power button stays with systemd-logind (ACPI). Document
   `HandlePowerKey=` in `/etc/systemd/logind.conf` instead of reimplementing.
