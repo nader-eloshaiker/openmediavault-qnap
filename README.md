@@ -204,6 +204,9 @@ blurred.
 - Headers for the running kernel, so DKMS can build the drivers. The
   plugin's Drivers page shows whether they are installed and installs them
   with one click (also for future kernel updates).
+- Can't boot OMV from the internal disks of your QNAP? See
+  [Boot Bridge](https://nader-eloshaiker.github.io/boot-bridge/) (tested
+  on the TS-877 only).
 
 ## Install
 
