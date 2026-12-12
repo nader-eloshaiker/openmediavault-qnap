@@ -1162,6 +1162,19 @@ class FakeBeeper:
         self.beeps.append(event)
 
 
+class FakeTimer:
+    def __init__(self, interval, function):
+        self.interval, self.function = interval, function
+        self.cancelled = False
+        self.daemon = False
+
+    def start(self):
+        pass
+
+    def cancel(self):
+        self.cancelled = True
+
+
 TASK = "/var/lib/openmediavault/cron.d/" \
     "userdefined-32664b22-5a9d-11ec-8834-6f00f75b23ee"
 
@@ -1181,15 +1194,32 @@ class TestButtons(FakeSysfs):
         put(self.root, led + "/brightness", "0")
         put(self.root, led + "/trigger", "none")
         self.usb = led
+        self.status = "class/leds/qnap8528::status"
+        put(self.root, self.status + "/brightness", "0")
+        put(self.root, self.status + "/trigger", "none")
         self.beeper = FakeBeeper()
+        self.timers = []
 
     def buttons(self, **raw):
         b = qnapd.Buttons(qnapd.Settings(raw), self.beeper)
         b.DONE_SECONDS = 0
+        b.timer = lambda interval, fn: (
+            self.timers.append(FakeTimer(interval, fn)) or self.timers[-1])
+        b.status_led.set("ok")
         return b
 
-    def press(self, b, code, held, start=100.0):
+    def led_state(self):
+        return (get(self.root, self.status + "/brightness"),
+                get(self.root, self.status + "/trigger"))
+
+    def press(self, b, code, held, start=100.0, during=None):
+        self.timers = []
         b.handle(code, 1, start)
+        for t in sorted(self.timers, key=lambda t: t.interval):
+            if t.interval <= held and not t.cancelled:
+                t.function()
+        if during:
+            during()
         action = b.handle(code, 0, start + held)
         for t in threading.enumerate():
             if t.name in ("usbcopy", "reset"):
@@ -1218,11 +1248,47 @@ class TestButtons(FakeSysfs):
     def test_reset_needs_a_three_second_hold(self):
         b = self.buttons(reset={"script": TASK})
         self.assertIsNone(self.press(b, qnapd.BTN_RESET, 1))
+        self.assertEqual(self.beeper.beeps, [])
         self.assertIsNone(self.press(b, qnapd.BTN_RESET, 12))  # reserved
         self.assertEqual(self.ran, [])
+        self.assertEqual(self.led_state(), ("1", "none"))  # back to green
+        self.beeper.beeps = []
         self.assertEqual(self.press(b, qnapd.BTN_RESET, 4), "reset")
         self.assertEqual(self.ran, [TASK])
         self.assertEqual(self.beeper.beeps, ["reset"])
+
+    def test_reset_hold_blinks_red_until_released(self):
+        b = self.buttons(reset={"script": TASK})
+        seen = []
+        self.press(b, qnapd.BTN_RESET, 4,
+                   during=lambda: seen.append(self.led_state()))
+        self.assertEqual(seen, [("2", "timer")])  # red blink: let go
+        self.assertEqual(self.led_state(), ("1", "none"))  # task done: green
+
+    def test_reset_power_action_keeps_blinking(self):
+        b = self.buttons(reset={"action": "reboot"})
+        with unittest.mock.patch.object(
+                qnapd, "run_task", lambda task: True):
+            self.assertEqual(self.press(b, qnapd.BTN_RESET, 4), "reset")
+        self.assertEqual(self.led_state(), ("2", "timer"))
+
+    def test_reset_led_untouched_without_an_action(self):
+        b = self.buttons()
+        self.press(b, qnapd.BTN_RESET, 4)
+        self.assertEqual(self.timers, [])
+        self.assertEqual(self.led_state(), ("1", "none"))
+        self.assertEqual(self.beeper.beeps, [])
+
+    def test_control_loop_waits_for_the_hold(self):
+        b = self.buttons(reset={"script": TASK})
+        led = b.status_led
+        led.hold("acknowledge")
+        led.set("warning")  # the control loop, mid-hold
+        self.assertEqual(self.led_state(), ("2", "timer"))
+        self.assertEqual(led.wanted, "warning")
+        led.release()
+        led.set("ok")
+        self.assertEqual(self.led_state(), ("1", "none"))
 
     def test_reset_can_shut_down_or_restart(self):
         for action in ("shutdown", "reboot"):

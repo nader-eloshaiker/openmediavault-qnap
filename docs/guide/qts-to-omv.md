@@ -614,6 +614,10 @@ The Reset button can do more. Under **When Reset is held for 3 seconds**
 pick **Shut down the NAS** or **Restart the NAS** (a clean shutdown or
 restart, the same as OMV's Power menu), or one of your tasks.
 
+Hold Reset until the status light blinks red (after 3 seconds), then let
+go. If you keep holding it for 10 seconds, the light goes back to normal
+and nothing happens.
+
 ![Buttons](../images/buttons.jpg)
 
 Unlike QTS, the Reset button never resets your password or network: it

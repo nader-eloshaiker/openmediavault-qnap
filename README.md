@@ -146,7 +146,8 @@ The story behind it, for QNAP owners thinking about leaving QTS:
 
 **Buttons and sounds**
 - USB Copy runs a chosen OMV Scheduled Task. Reset held 3 seconds shuts
-  down or restarts the NAS cleanly, or runs another task. Chassis open is
+  down or restarts the NAS cleanly, or runs another task; the status LED
+  blinks red when you can let go. Chassis open is
   logged and mailed.
 - Optional QTS beeps through the buzzer: at boot, every 5 minutes while a
   fan has stopped, when a pool turns degraded, failed, full or rebuilding,
