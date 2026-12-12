@@ -1,3 +1,11 @@
+openmediavault-qnap (8.0.19) stable; urgency=low
+
+  * Reset button: holding it for 3 seconds can now shut down or restart
+    the NAS cleanly, the same as OMV's Power menu (System > QNAP >
+    Buttons). It can still run one of your Scheduled Tasks instead.
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Sat, 12 Dec 2026 18:30:02 +1100
+
 openmediavault-qnap (8.0.18) stable; urgency=low
 
   * New Overview page (System > QNAP, first tile) and dashboard widget:

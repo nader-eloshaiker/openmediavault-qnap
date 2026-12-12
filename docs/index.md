@@ -42,8 +42,9 @@ the way it did under QTS. No command line needed.
   activity and errors, and a sleeping disk's light gives a short flash
   every few seconds. Blink a bay's light to find the right disk.
   Dim the front panel at night.
-- ✅ **Buttons and beeps.** Make the USB Copy and Reset buttons run an OMV
-  task. Optional QTS-style beeps at boot and on problems.
+- ✅ **Buttons and beeps.** Hold Reset to shut down or restart the NAS
+  cleanly, or make the USB Copy and Reset buttons run an OMV task.
+  Optional QTS-style beeps at boot and on problems.
 - ✅ **See what's happening.** Live fan and temperature status, dashboard
   gauges, history graphs by hour, day, week, month and year.
 - ✅ **Email alerts** when a fan stops, something overheats or a disk or

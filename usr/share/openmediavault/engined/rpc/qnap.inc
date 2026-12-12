@@ -37,6 +37,7 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 		$this->registerMethod("setDriverSettings");
 		$this->registerMethod("setButtonSettings");
 		$this->registerMethod("getTasks");
+		$this->registerMethod("getResetActions");
 		$this->registerMethod("setupDrivers");
 		$this->registerMethod("getStatus");
 		$this->registerMethod("getOverview");
@@ -154,8 +155,11 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 	{
 		$this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
 		$this->validateMethodParams($params, "rpc.qnap.setbuttonsettings");
-		$uuids = array_column($this->getTasks([], $context), "uuid");
-		foreach (["usbcopytask", "resettask"] as $key) {
+		$choices = [
+			"usbcopytask" => array_column($this->getTasks([], $context), "uuid"),
+			"resettask" => array_column($this->getResetActions([], $context), "uuid")
+		];
+		foreach ($choices as $key => $uuids) {
 			if (!in_array($params[$key], $uuids, TRUE)) {
 				throw new \OMV\Exception(gettext(
 					"The selected scheduled task no longer exists."));
@@ -187,6 +191,20 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 			];
 		}
 		return $result;
+	}
+
+	/**
+	 * What holding Reset can do (Buttons page): "None", a clean shutdown or
+	 * restart (qnapd runs poweroff or reboot, like OMV's Power menu), then
+	 * the Scheduled Tasks.
+	 */
+	public function getResetActions($params, $context)
+	{
+		$tasks = $this->getTasks([], $context);
+		return array_merge([array_shift($tasks)], [
+			["uuid" => "shutdown", "description" => gettext("Shut down the NAS")],
+			["uuid" => "reboot", "description" => gettext("Restart the NAS")]
+		], $tasks);
 	}
 
 	/**
