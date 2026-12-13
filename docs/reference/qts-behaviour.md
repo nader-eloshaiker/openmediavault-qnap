@@ -18,6 +18,10 @@ fan, 17.1 dB(A) at low speed, 0–40 °C ambient.
   QTS `hal_util.conf` (EC chassis temp reads ~2 °C high); the EC has its
   own auto modes (`ec_sys_set_tfan_auto` / `qfan_auto` in the HAL) which
   qnap8528 does not expose.
+- The per-model numbers do sit in the QTS image on the flash module
+  (`/etc/hal_util_<board>.conf`, `[TFAN SYS]`, `[TFAN CPU]`, `[TFAN DISK]`;
+  `/etc/model_<board>.conf`, `HEAT_SOURCE`, `HEAT_PCI_DEVICE`). The TS-877's
+  are in `docs/hardware/ts-877.md`.
 
 ## Status LED
 

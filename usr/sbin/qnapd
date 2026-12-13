@@ -140,8 +140,12 @@ PRESETS = {
 # with fan1/2 slowed it levelled at 58 C, so pwm7 are the CPU fans and pwm1
 # the system fans. Disks drive both until it is measured which group
 # cools the bays. Critical temperatures still drive every group to full.
+# "board": the EC sensors in EC_SENSOR_OFFSET (on a component, not in the
+# case air). TS-877 temp7 sits in the board compartment the CPU fans cool:
+# with only fan7/8 at 60 % it fell from 50 to 39 C in 6 minutes, while the
+# system fans at 75 % had barely moved it (2026-12-13).
 FAN_GROUPS = {
-    "TS-877": {"pwm7": ("CPU fans", ("cpu", "disk")),
+    "TS-877": {"pwm7": ("CPU fans", ("cpu", "disk", "board")),
                "pwm1": ("System fans", ("system", "disk", "nvme"))},
 }
 # Added to the presets' system range (not to Custom) on models whose EC
@@ -160,8 +164,10 @@ SYSTEM_RANGE_OFFSET = {"TS-877": 5}
 # 35-38 C, so at 10 it held the system fans at 40 % on an idle box.
 EC_SENSOR_OFFSET = {"TS-877": {"temp7": 15}}
 # Above these temperatures the fans always run at full speed.
-# QM2 card slot sensors use the NVMe limits and curve.
-CRITICAL = {"cpu": 90, "system": 55, "disk": 55, "nvme": 75, "qm2": 75}
+# QM2 card slot sensors use the NVMe limits and curve; board sensors the
+# system ones (after their offset).
+CRITICAL = {"cpu": 90, "system": 55, "board": 55, "disk": 55, "nvme": 75,
+            "qm2": 75}
 
 log = logging.getLogger("qnapd")
 
@@ -335,6 +341,9 @@ class Settings:
         # QM2 cards: each card fan follows its own slot and NVMe sensors.
         self.use["qm2"] = to_bool(raw.get("useqm2", True))
         self.ranges["qm2"] = self.ranges["nvme"]
+        # Board sensors are system sensors on a component.
+        self.use["board"] = self.use["system"]
+        self.ranges["board"] = self.ranges["system"]
 
     @staticmethod
     def _task(value, actions=False):
@@ -2209,9 +2218,16 @@ def collect(hw, settings, disks=None, now=None):
     }
     offsets = EC_SENSOR_OFFSET.get(hw.model(), {}) if sensors["system"] \
         else {}
-    readings = {src: [t - (offsets.get(name, 0) if src == "system" else 0)
-                      for name, _, t in values]
+    readings = {src: [t for name, _, t in values]
                 for src, values in sensors.items()}
+    # Board sensors (EC_SENSOR_OFFSET) count their offset cooler on the
+    # system range and limit, as a source of their own so a model's fan
+    # groups can send them to the fans that cool them. Their rows stay
+    # "system".
+    readings["system"] = [t for name, _, t in sensors["system"]
+                          if name not in offsets]
+    readings["board"] = [t - offsets[name] for name, _, t in sensors["system"]
+                         if name in offsets]
     rows = [temp_row(src, name, label, t,
                      offsets.get(name, 0) if src == "system" else 0)
             for src in SOURCES for name, label, t in sensors[src]]
@@ -2371,6 +2387,7 @@ class Daemon:
         if offset and settings.fanmode in PRESETS:
             low, high = settings.ranges["system"]
             settings.ranges["system"] = (low + offset, high + offset)
+            settings.ranges["board"] = settings.ranges["system"]
         self.cards = {}
         self.cpu_history = collections.deque()
         self.zero_rpm = {}
