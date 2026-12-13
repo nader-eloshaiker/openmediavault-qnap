@@ -154,8 +154,11 @@ SYSTEM_RANGE_OFFSET = {"TS-877": 5}
 # range and the system critical limit}. The Status page shows the real
 # value. TS-877 temp7 (2026-12-03): 34-36 C idle but 44-45 C under a long
 # disk copy with the other case sensors at 33-34 C and the system fans at
-# 75 %, so more air barely moved it while it ran the system fans up.
-EC_SENSOR_OFFSET = {"TS-877": {"temp7": 10}}
+# 75 %, so more air barely moved it while it ran the system fans up. The
+# idle reading was taken with the fans at 70-100 %: at their Normal floor
+# it idles at 45-48 C (53 C on Quiet, 2026-12-13) with the case air at
+# 35-38 C, so at 10 it held the system fans at 40 % on an idle box.
+EC_SENSOR_OFFSET = {"TS-877": {"temp7": 15}}
 # Above these temperatures the fans always run at full speed.
 # QM2 card slot sensors use the NVMe limits and curve.
 CRITICAL = {"cpu": 90, "system": 55, "disk": 55, "nvme": 75, "qm2": 75}
@@ -614,6 +617,11 @@ class DiskTemps:
             elif passed is True:
                 self.failed.discard(dev)
         return result
+
+
+def is_ssd(dev):
+    """True for a non-rotational block device (a SATA/SAS SSD)."""
+    return read(sysfs("block", dev, "queue", "rotational")) == "0"
 
 
 def io_count(dev):
@@ -2189,11 +2197,15 @@ def temp_row(source, name, label, value, offset=0):
 def collect(hw, settings, disks=None, now=None):
     """Return ({source: [temps]}, [rows]) for the enabled sources."""
     now = time.monotonic() if now is None else now
+    drives = disks.get(now) if disks else []
+    # SATA SSDs follow the SSD (NVMe) range and limit: they run warmer than
+    # hard disks and are fine there, so on the hard disk range a warm M.2
+    # SATA SSD drove the fans on its own.
     sensors = {
         "cpu": hw.cpu_temps(),
         "system": hw.system_temps(),
-        "nvme": hw.nvme_temps(),
-        "disk": disks.get(now) if disks else [],
+        "nvme": hw.nvme_temps() + [d for d in drives if is_ssd(d[0])],
+        "disk": [d for d in drives if not is_ssd(d[0])],
     }
     offsets = EC_SENSOR_OFFSET.get(hw.model(), {}) if sensors["system"] \
         else {}
@@ -2319,7 +2331,8 @@ class Daemon:
         self.curve = FanCurve(settings)
         # Disk temperatures also carry S.M.A.R.T. health for the disk LEDs.
         self.disks = DiskTemps(settings.diskinterval) \
-            if settings.use["disk"] or settings.leddisk else None
+            if settings.use["disk"] or settings.use["nvme"] or \
+            settings.leddisk else None
         self.disk_leds = None
         model = identity().get("model")
         if settings.leddisk:

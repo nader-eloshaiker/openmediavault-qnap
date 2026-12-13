@@ -20,7 +20,7 @@ no command line needed:
 
 - ✅ **Quiet, automatic fan control** like QTS Smart Fan (Quiet, Normal,
   Performance or your own curve), based on CPU, system, hard disk and
-  NVMe temperatures.
+  SSD temperatures.
 - ✅ **Working LEDs**: status light, disk bay lights, locate a disk, front
   panel brightness.
 - ✅ **Buttons and beeps**: USB Copy and Reset buttons, QTS-style beeps.
@@ -105,7 +105,8 @@ The story behind it, for QNAP owners thinking about leaving QTS:
   hysteresis) and Manual.
 - Temperature sources: CPU (coretemp / k10temp), the embedded controller's
   system sensors, hard disks (S.M.A.R.T., sleeping disks are never woken)
-  and NVMe SSDs. USB disks are ignored, since the chassis fans can't cool
+  and SSDs (NVMe and SATA SSDs share one range, as they run warmer than
+  hard disks). USB disks are ignored, since the chassis fans can't cool
   them.
 - Hysteresis, CPU spike smoothing, critical-temperature override,
   fan-failure detection and PWM read-back checks.
@@ -160,7 +161,7 @@ The story behind it, for QNAP owners thinking about leaving QTS:
   page (bays, QM2 slots, devices, LED state).
 - Dashboard: an overview widget with the same bars, a fans and
   temperatures grid, a device widget, history graphs and round gauges
-  for fan duty and CPU, system, disk and NVMe temperatures.
+  for fan duty and CPU, system, disk and SSD temperatures.
 - Performance graphs (Diagnostics › Performance statistics › QNAP):
   temperatures, fan speed and fan duty, by hour, day, week, month and year.
 - Fault emails through OMV's own notifications ("QNAP hardware" event):

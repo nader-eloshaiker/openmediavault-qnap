@@ -70,7 +70,7 @@ data:
         hint: _("Sleeping drives are never woken up to read them.")
       - type: checkbox
         name: usenvme
-        label: _("NVMe SSD temperatures")
+        label: _("SSD temperatures (NVMe and SATA)")
         value: true
       - type: checkbox
         name: useqm2
@@ -217,7 +217,7 @@ data:
         fields:
           - type: numberInput
             name: nvmelow
-            label: _("NVMe SSDs, fans start speeding up at (°C)")
+            label: _("SSDs, fans start speeding up at (°C)")
             value: 45
             validators:
               min: 0
@@ -233,7 +233,7 @@ data:
                   arg1: custom
           - type: numberInput
             name: nvmehigh
-            label: _("NVMe SSDs, fans at full speed at (°C)")
+            label: _("SSDs, fans at full speed at (°C)")
             value: 65
             validators:
               min: 0

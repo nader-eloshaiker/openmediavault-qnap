@@ -412,8 +412,15 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 					$bySlotDevice[$name]['label'] : sprintf(gettext("Drive %s"), $name);
 				break;
 			case "nvme":
-				$row['label'] = sprintf(gettext("SSD %d"),
-					(int)substr($name, 4) + 1);
+				// SATA SSDs (sdX) share the SSD range with NVMe SSDs.
+				if (isset($bySlotDevice[$name])) {
+					$row['label'] = $bySlotDevice[$name]['label'];
+				} elseif (strncmp($name, "nvme", 4) === 0) {
+					$row['label'] = sprintf(gettext("SSD %d"),
+						(int)substr($name, 4) + 1);
+				} else {
+					$row['label'] = sprintf(gettext("Drive %s"), $name);
+				}
 				break;
 			case "qm2":
 				if ($row['type'] === "temperature") {

@@ -28,7 +28,7 @@ TEMPERATURE_LABELS = {
     'cpu': 'CPU',
     'system': 'System (EC)',
     'disk': 'Hard disks',
-    'nvme': 'NVMe',
+    'nvme': 'SSDs',
     'qm2': 'QM2 slots',
 }
 

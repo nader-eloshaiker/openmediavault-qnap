@@ -41,7 +41,7 @@ run at a fixed speed (often loud), the front lights do nothing and the
 buttons don't work. The **openmediavault-qnap** plugin fixes that:
 
 - **Fan control** like QTS Smart Fan: Quiet, Normal, Performance, or your
-  own curve, based on CPU, system, disk and NVMe temperatures.
+  own curve, based on CPU, system, disk and SSD temperatures.
 - **Front lights**: the status light shows system health, the disk bay
   lights show activity and faults, and you can dim them at night.
 - **Buttons**: hold Reset to shut down or restart the NAS; USB Copy and

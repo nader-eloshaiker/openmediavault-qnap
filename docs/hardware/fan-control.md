@@ -8,8 +8,8 @@ Code: `FanCurve`, `Zone`, `Daemon.decide/apply/step`, `failsafe()` in
 
 | Zone | Fans | Inputs | Floor |
 |-|-|-|-|
-| chassis | every qnap8528 `pwmN` group | CPU, EC system temps, HDD (S.M.A.R.T.), NVMe | `MIN_PWM_CHASSIS` = 40 |
-| one per fan group, on `FAN_GROUPS` models (TS-877) instead of chassis | TS-877: `pwm7` CPU fans, `pwm1` system fans | CPU fans: CPU, disks; system fans: EC system temps, disks, NVMe | `MIN_PWM_CHASSIS` |
+| chassis | every qnap8528 `pwmN` group | CPU, EC system temps, HDD (S.M.A.R.T.), SSDs (NVMe and SATA) | `MIN_PWM_CHASSIS` = 40 |
+| one per fan group, on `FAN_GROUPS` models (TS-877) instead of chassis | TS-877: `pwm7` CPU fans, `pwm1` system fans | CPU fans: CPU, disks; system fans: EC system temps, disks, SSDs | `MIN_PWM_CHASSIS` |
 | one per QM2 card | the card's `pwm1` | its slot sensors + NVMe SSDs behind its PCIe switch | `MIN_PWM_QM2` = 64 |
 
 - CPU: coretemp `Package id 0` (or k10temp `Tctl/Tdie`), **median over 60 s**
@@ -31,6 +31,10 @@ Code: `FanCurve`, `Zone`, `Daemon.decide/apply/step`, `failsafe()` in
   USB boot SSD reports itself as non-removable, hence the path check.
 - NVMe: each `nvme` hwmon `temp1` (Composite). The chassis zone sees every
   NVMe; a QM2 zone sees only the ones under its switch (by sysfs path).
+- SATA SSDs (`queue/rotational` = 0) are read with the disks but count in
+  the NVMe source (8.0.21): its range and its 75 °C limit. On the disk
+  range a TS-877 M.2 SATA SSD at 40 °C drove the fans on its own while
+  the hard disks sat at 35–37 °C. The disk source is hard disks only.
 - QM2 slot sensors use the NVMe range and critical limit.
 
 On `FAN_GROUPS` models each group runs the algorithm below on its own
@@ -42,7 +46,7 @@ duty" (the highest group) plus one duty row per group. On
 are used as entered. `EC_SENSOR_OFFSET` lists EC sensors that sit on a
 component rather than in the case air: they count that many degrees
 cooler for the system range and the system critical limit (TS-877
-`temp7`: 10 °C), while Status shows the real value.
+`temp7`: 15 °C since 8.0.21, was 10 °C), while Status shows the real value.
 
 ## Algorithm (every `interval` s, default 10)
 
