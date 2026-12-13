@@ -6,7 +6,7 @@ data:
     role:
       - admin
   title: _("QNAP SSD temperature")
-  description: _("Hottest SSD temperature (NVMe or SATA).")
+  description: _("The highest SSD temperature, NVMe or SATA.")
   type: chart
   reloadPeriod: 10000
   chart:

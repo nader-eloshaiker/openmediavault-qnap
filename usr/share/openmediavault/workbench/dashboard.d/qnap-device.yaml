@@ -4,7 +4,7 @@ data:
   id: 3f6b8d21-7c4a-4e9b-a5d0-2b8e1c7f9a64
   type: datatable
   title: _("QNAP device")
-  description: _("Displays the QNAP model, serial number and firmware versions.")
+  description: _("Shows the QNAP model, serial number and firmware versions.")
   permissions:
     role:
       - admin

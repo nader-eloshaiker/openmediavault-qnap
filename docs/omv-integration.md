@@ -40,7 +40,7 @@ Adding a field: follow `.claude/skills/add-setting/SKILL.md`.
 | `getOverview` | admin | rows `{kind, label, level, text, warn}` for the progress-bar cells (Overview page, overview widget): one duty row per fan group (the plain "Fan duty" row only without groups; `warn` 0), and one row per temperature with `level` = value as % of its full-speed `limit` from `qnapd status` (system sensors include the per-sensor offset), `text` "58 °C, full speed at 70 °C", `warn` 10 °C below the limit |
 | `getGauges` | admin | `{fanduty, qm2duty, cpu, system, disk, nvme, qm2}`: duty % and hottest temperature per source, `null` if absent (gauge widgets) |
 | `getDevice` | admin | rows `{property, value}`: model, serial, BIOS, EC firmware, manufactured, boards, QM2 cards (System page *Device* tab, device widget) |
-| `getProcessorMemory` | admin | rows `{property, value}`: processor, cores, clock range, memory installed / slots / BIOS maximum / ECC, one row per memory slot (System page *Processor & memory* tab) |
+| `getProcessorMemory` | admin | rows `{property, value}`: processor, cores, clock range, memory installed / slots / BIOS maximum / ECC, one row per memory slot (System page *Processor and memory* tab) |
 | `getExpansion` | admin | rows `{device, type, link, capable}`: QM2 cards, NVMe SSDs (with QM2 slot), network chips and other PCIe devices with a link, then USB devices; `capable` only when the device could run faster (System page *Expansion* tab) |
 | `getSlots` | admin | bays and QM2 slots `{id, label, device, model, size_gb, state, locate, locate_until}` from the status file (Disks page) |
 | `locate` | admin | `{id, enable}`: starts (10 min) or stops a locate request in `/run/qnapd/locate.json`; rejects ids qnapd does not report |

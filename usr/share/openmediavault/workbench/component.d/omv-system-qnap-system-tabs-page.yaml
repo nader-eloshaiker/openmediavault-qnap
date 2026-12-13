@@ -27,7 +27,7 @@ data:
               prop: value
               flexGrow: 3
       - type: datatable
-        label: _("Processor & memory")
+        label: _("Processor and memory")
         config:
           autoReload: false
           hasSearchField: false
@@ -71,6 +71,6 @@ data:
             - name: _("Link")
               prop: link
               flexGrow: 1
-            - name: _("Capable of")
+            - name: _("Fastest link")
               prop: capable
               flexGrow: 1

@@ -82,17 +82,18 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 	{
 		$this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
 		$this->validateMethodParams($params, "rpc.qnap.setfansettings");
-		foreach (["cpu" => "cpu", "sys" => "system", "disk" => "disk",
-				"nvme" => "nvme"] as $prefix => $title) {
+		foreach (["cpu" => gettext("processor"), "sys" => gettext("case"),
+				"disk" => gettext("hard disk"), "nvme" => gettext("SSD")] as
+				$prefix => $title) {
 			if ($params["{$prefix}low"] >= $params["{$prefix}high"]) {
 				throw new \OMV\Exception(sprintf(gettext(
-					"The %s start temperature must be lower than the full speed temperature."),
+					"The %s temperature where the fans go faster must be lower than the full-speed temperature."),
 					$title));
 			}
 		}
 		if ($params['minspeed'] > $params['maxspeed']) {
 			throw new \OMV\Exception(gettext(
-				"The minimum fan speed must not be greater than the maximum fan speed."));
+				"The lowest fan power must not be more than the highest fan power."));
 		}
 		// The page shows percent; the config (and qnapd) use PWM 0-255.
 		foreach (["manual", "min", "max"] as $key) {
@@ -116,7 +117,7 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 		$missing = count($packages) > count($installed);
 		if (!empty($info['hwmon']) && $missing) {
 			$result['driverstatus'] = gettext(
-				"Running, but not installed properly: click Set up drivers.");
+				"Running, but not installed correctly: click Set up drivers.");
 		} else if (!empty($info['hwmon'])) {
 			$result['driverstatus'] = empty($outdated) ?
 				gettext("Ready ✓") :
@@ -267,16 +268,16 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 				return [$cmd, $this->exec($cmd, $output, $bgOutputFilename),
 					$output];
 			};
-			$say(gettext("Step 1 of 4: installing the files needed to build the drivers (kernel headers) ..."));
+			$say(gettext("Step 1 of 4: The plugin installs the files that it needs to build the drivers (kernel headers) ..."));
 			if (!empty($headers) && 0 !== $apt($headers)[1]) {
-				$say(gettext("The kernel headers could not be installed; continuing, but the drivers may not build."));
+				$say(gettext("The plugin could not install the kernel headers. Setup continues, but the driver build can fail."));
 			}
-			$say(gettext("Step 2 of 4: installing and building the drivers. This can take a few minutes ..."));
+			$say(gettext("Step 2 of 4: The plugin installs and builds the drivers. This can take a few minutes ..."));
 			list($cmd, $exitStatus, $output) = $apt($debs);
 			if (0 !== $exitStatus) {
 				throw new \OMV\ExecException($cmd, $output, $exitStatus);
 			}
-			$say(gettext("Step 3 of 4: starting the drivers (the fans run at full speed for a moment) ..."));
+			$say(gettext("Step 3 of 4: The plugin starts the drivers. The fans run at full speed for a short time ..."));
 			$run(["systemctl", "stop", "qnapd"]);
 			$run(["modprobe", "-r", "qm2mod"]);
 			$run(["modprobe", "-r", "qnap8528"]);
@@ -289,9 +290,9 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 			$info = $this->qnapd(["info", "--json"]);
 			if (empty($info['hwmon'])) {
 				throw new \OMV\Exception(gettext(
-					"The drivers are installed, but the hardware driver did not start on this model. Restart the NAS and open this page again. If it still says it is not running, please report your model on GitHub."));
+					"The drivers are installed, but the hardware driver did not start on this model. Restart the NAS and open this page again. If the driver still does not run, tell us your model in a GitHub issue."));
 			}
-			$say(gettext("Step 4 of 4: loading the drivers at every start and turning on fan control ..."));
+			$say(gettext("Step 4 of 4: The plugin sets the drivers to load at each start and starts fan control ..."));
 			$db = \OMV\Config\Database::getInstance();
 			$object = $db->get("conf.service.qnap");
 			$object->set("loadmodule", TRUE);
@@ -303,7 +304,7 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 			$db->set($object);
 			\OMV\Rpc\Rpc::call("Config", "applyChanges",
 				["modules" => [], "force" => FALSE], $context);
-			$say(gettext("Done. Your QNAP's fans, lights and buttons are now managed by OpenMediaVault. You can close this window."));
+			$say(gettext("Done. OpenMediaVault now controls the fans, lights and buttons of your NAS. You can close this window."));
 			return $output;
 		});
 	}
@@ -423,7 +424,7 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 				break;
 			case "disk":
 				$row['label'] = isset($bySlotDevice[$name]) ?
-					$bySlotDevice[$name]['label'] : sprintf(gettext("Drive %s"), $name);
+					$bySlotDevice[$name]['label'] : sprintf(gettext("Disk %s"), $name);
 				break;
 			case "nvme":
 				// SATA SSDs (sdX) share the SSD range with NVMe SSDs.
@@ -433,7 +434,7 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 					$row['label'] = sprintf(gettext("SSD %d"),
 						(int)substr($name, 4) + 1);
 				} else {
-					$row['label'] = sprintf(gettext("Drive %s"), $name);
+					$row['label'] = sprintf(gettext("Disk %s"), $name);
 				}
 				break;
 			case "qm2":
@@ -564,7 +565,7 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 					sprintf(gettext("%d MT/s"), $m['speed']) : null]));
 				if (!empty($m['configured_speed']) && !empty($m['speed']) &&
 						$m['configured_speed'] < $m['speed']) {
-					$value .= sprintf(gettext(" (running at %d MT/s)"),
+					$value .= sprintf(gettext(" (runs at %d MT/s)"),
 						$m['configured_speed']);
 				}
 				$maker = implode(" ", array_filter([$m['manufacturer'] ?? null,
@@ -672,7 +673,7 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 			"active" => gettext("Green, busy"),
 			"sleep" => gettext("Green flash (asleep)"),
 			"error" => gettext("Red (fault)"),
-			"locate" => gettext("Blinking red (locating)")];
+			"locate" => gettext("Blinking red (Locate)")];
 		$slots = $status['slots'] ?? [];
 		foreach ($slots as &$slot) {
 			$slot['statetext'] = $states[$slot['state']] ?? $slot['state'];
@@ -770,7 +771,7 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 		}
 		// Drives map by place: where a drive sits sets which fans cool it.
 		if ($id === "hdd") {
-			return gettext("Drive bays");
+			return gettext("Disk bays");
 		}
 		if ($id === "ssd") {
 			return gettext("SSD bays (2.5-inch)");
@@ -1161,7 +1162,7 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 				$group['nowtext'] = sprintf(gettext("Set by %s at %s °C"),
 					$byName[$now['name']]['label'], $now['value']);
 			} else {
-				$group['nowtext'] = gettext("Lowest speed: no sensor is above its start temperature");
+				$group['nowtext'] = gettext("Lowest power: no sensor is hot enough to make the fans go faster");
 			}
 			$fanRows = array_values(array_filter($rows, function($r) use ($group) {
 				return $r['type'] === "fan" && in_array($r['name'],

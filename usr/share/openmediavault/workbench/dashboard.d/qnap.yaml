@@ -7,8 +7,8 @@ data:
   permissions:
     role:
       - admin
-  title: _("QNAP fans & temperatures")
-  description: _("Displays the QNAP fan speeds and temperatures.")
+  title: _("QNAP fans and temperatures")
+  description: _("Shows the QNAP fan speeds and temperatures.")
   grid:
     item:
       content: '{{ label }}<br>{{ value }} {{ unit }}'

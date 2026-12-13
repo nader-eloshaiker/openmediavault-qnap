@@ -5,8 +5,8 @@ data:
   permissions:
     role:
       - admin
-  title: _("QNAP CPU temperature")
-  description: _("Hottest CPU temperature.")
+  title: _("QNAP processor temperature")
+  description: _("The highest processor temperature.")
   type: chart
   reloadPeriod: 10000
   chart:
@@ -22,6 +22,6 @@ data:
       formatter: template
       formatterConfig: "{% if value == value %}{{ value | tofixed(0) }} °C{% else %}No reading{% endif %}"
     dataConfig:
-      - label: _("CPU")
+      - label: _("Processor")
         prop: cpu
         backgroundColor: "#4cd964"

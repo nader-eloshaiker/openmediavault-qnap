@@ -1480,7 +1480,7 @@ class TestButtons(FakeSysfs):
                 qnapd, "send_mail", lambda s, b: sent.append(s)):
             b = self.buttons(notify=True)
             self.assertEqual(b.handle(qnapd.BTN_CHASSIS, 1, 0), "chassis")
-        self.assertIn("chassis opened", sent[0])
+        self.assertIn("case opened", sent[0])
 
     def test_task_settings_validated(self):
         s = qnapd.Settings({"usbcopy": {"script": TASK, "user": "nas"},

@@ -12,7 +12,7 @@ data:
         method: setDriverSettings
     hints:
       - type: info
-        text: _("Click Set up drivers once, right after installing this plugin. The button can only be clicked when something needs doing, for example after an update of this plugin that brings newer drivers. OpenMediaVault, Debian and other plugin updates never need it.")
+        text: _("Click Set up drivers one time, after you install this plugin. You can click the button only when the drivers need work, for example after a plugin update with newer drivers. Updates of OpenMediaVault, Debian or other plugins never need it.")
     fields:
       - type: hidden
         name: needssetup
@@ -28,10 +28,10 @@ data:
         label: _("Driver build files")
         readonly: true
         submitValue: false
-        hint: _("When a system update installs a new Linux kernel, the drivers are rebuilt for it automatically using these files. Nothing to do.")
+        hint: _("When a system update installs a new Linux kernel, the NAS uses these files to build the drivers again automatically. You do not have to do anything.")
       - type: textInput
         name: qm2cards
-        label: _("QM2 expansion cards")
+        label: _("QM2 cards")
         readonly: true
         submitValue: false
       - type: divider
@@ -40,17 +40,17 @@ data:
         name: loadmodule
         label: _("Start the hardware driver at boot")
         value: false
-        hint: _("Set up drivers turns this on for you.")
+        hint: _("Set up drivers selects this for you.")
       - type: checkbox
         name: loadqm2
         label: _("Start the QM2 card driver at boot")
         value: false
-        hint: _("Only for QM2 expansion cards. Set up drivers turns this on when it finds a card.")
+        hint: _("Only for QM2 cards. Set up drivers selects this when it finds a card.")
       - type: checkbox
         name: skiphwcheck
         label: _("Skip the controller check")
         value: false
-        hint: _("Leave this off. A few models with a different controller chip need it to start the driver; Set up drivers ticks it for you on those.")
+        hint: _("Keep this clear. A few models with a different controller chip need it to start the driver. On those models, Set up drivers selects it for you.")
         modifiers:
           - type: visible
             constraint:
@@ -68,7 +68,7 @@ data:
           type: taskDialog
           taskDialog:
             config:
-              title: _("Setting up the QNAP drivers ...")
+              title: _("QNAP driver setup ...")
               startOnInit: true
               request:
                 service: Qnap
