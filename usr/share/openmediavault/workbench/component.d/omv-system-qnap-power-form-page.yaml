@@ -20,12 +20,12 @@ data:
             - ["unchanged", _("Keep the current setting")]
             - ["off", _("Stay off")]
             - ["on", _("Turn on")]
-            - ["last", _("Go back to how it was (on if it was on)")]
+            - ["last", _("Same as before the power cut")]
       - type: select
         name: eupmode
         label: _("Lowest standby power (EuP)")
         value: unchanged
-        hint: _("Uses almost no power when switched off, but the NAS can then not be woken over the network or turn itself on after a power cut.")
+        hint: _("The NAS uses almost no power when it is off. But then you cannot wake the NAS over the network, and it cannot turn on by itself after a power cut.")
         store:
           data:
             - ["unchanged", _("Keep the current setting")]
@@ -35,10 +35,10 @@ data:
         name: rebootefi
         label: _("Fix restarts that hang (recommended)")
         value: true
-        hint: _("Many QNAP models freeze instead of restarting under Linux. This fixes it from the next restart on. Leave it on unless you know you do not need it.")
+        hint: _("Many QNAP models freeze when they restart under Linux. This setting fixes the problem from the next restart. Keep it selected if you are not sure.")
       - type: textInput
         name: rebootefiactive
-        label: _("Restart fix active now")
+        label: _("Restart fix is active now")
         readonly: true
         submitValue: false
     buttons:

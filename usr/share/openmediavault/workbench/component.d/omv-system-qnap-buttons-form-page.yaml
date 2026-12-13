@@ -15,10 +15,10 @@ data:
         name: beep
         label: _("Beep on events")
         value: false
-        hint: _("The same beeps as QTS. One short beep at start-up and when Reset is pressed. Three long beeps every 5 minutes while a fan has stopped. Two long beeps when a disk group has a problem or starts rebuilding. Three short beeps when USB Copy fails.")
+        hint: _("The same beeps as in QTS. One short beep when the NAS starts or when you press Reset. Three long beeps every 5 minutes when a fan stopped. Two long beeps when a storage pool has a problem or starts a rebuild. Three short beeps when USB Copy failed.")
       - type: select
         name: usbcopytask
-        label: _("When USB Copy is pressed, run")
+        label: _("When you press USB Copy, run")
         value: ""
         valueField: uuid
         textField: description
@@ -27,10 +27,10 @@ data:
             service: Qnap
             get:
               method: getTasks
-        hint: _("Choose a task you made under System > Scheduled Tasks, for example one that copies a USB stick to a shared folder (see the plugin guide for a ready-made example). The USB light blinks while it runs and stays on for 10 seconds when it has finished.")
+        hint: _("Select a task from System > Scheduled Tasks, for example a task that copies a USB stick to a shared folder. The plugin guide has an example task. The USB light blinks while the task runs. When the task is done, the light stays on for 10 seconds.")
       - type: select
         name: resettask
-        label: _("When Reset is held for 3 seconds")
+        label: _("When you hold Reset for 3 seconds")
         value: ""
         valueField: uuid
         textField: description
@@ -39,7 +39,7 @@ data:
             service: Qnap
             get:
               method: getResetActions
-        hint: _("Shut down or restart the NAS cleanly, the same as the Power menu at the top right, or run a task you made under System > Scheduled Tasks. Shorter presses, and holds of 10 seconds or more, do nothing. The plugin never resets your settings or data.")
+        hint: _("Shut down or restart the NAS correctly, as the Power menu at the top right does. Or run a task from System > Scheduled Tasks. A shorter press, or a hold of 10 seconds or more, does nothing. The plugin never resets your settings or data.")
     buttons:
       - template: submit
       - template: cancel

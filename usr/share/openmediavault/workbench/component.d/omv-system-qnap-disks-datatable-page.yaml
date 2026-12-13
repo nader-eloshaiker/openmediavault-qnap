@@ -39,7 +39,7 @@ data:
     actions:
       - type: iconButton
         icon: mdi:lightbulb-on-outline
-        tooltip: _("Locate (blink the LED red for 10 minutes)")
+        tooltip: _("Locate (the light blinks red for 10 minutes)")
         enabledConstraints:
           minSelected: 1
           maxSelected: 1
@@ -53,7 +53,7 @@ data:
               enable: true
       - type: iconButton
         icon: mdi:lightbulb-off-outline
-        tooltip: _("Stop locating")
+        tooltip: _("Stop Locate")
         enabledConstraints:
           minSelected: 1
           maxSelected: 1

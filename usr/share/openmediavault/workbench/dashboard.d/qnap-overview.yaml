@@ -8,7 +8,7 @@ data:
     role:
       - admin
   title: _("QNAP overview")
-  description: _("Displays the QNAP fan duty and each temperature as bars against the point where the fans go to full speed.")
+  description: _("Shows the QNAP fan power and each temperature as a bar. A full bar is the temperature where the fans go to full speed.")
   datatable:
     columns:
       - name: _("Sensor")

@@ -1,3 +1,15 @@
+openmediavault-qnap (8.0.25) stable; urgency=low
+
+  * Clearer text on all plugin pages, dashboard widgets, messages and
+    notification emails, in Simplified Technical English: short
+    sentences, one word for one meaning.
+  * The same words everywhere: processor, case, disk, storage pool,
+    light, fan power (the % the plugin sets) and fan speed (RPM).
+  * The case gauge and the graphs say Case in place of System or
+    Chassis.
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Sun, 13 Dec 2026 22:18:03 +1100
+
 openmediavault-qnap (8.0.24) stable; urgency=low
 
   * The fan sensor map now sorts drives by the place they are in, not by

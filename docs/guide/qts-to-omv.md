@@ -475,7 +475,7 @@ speed within a minute.
    after the next restart.
    ![Power](../images/power.jpg)
 4. **System > QNAP > System** shows your model, BIOS and firmware
-   versions. The *Processor & memory* tab lists each memory slot, handy
+   versions. The *Processor and memory* tab lists each memory slot, handy
    before a RAM upgrade, and *Expansion* shows cards, M.2 drives and USB
    devices with the speed they actually run at.
 
@@ -535,7 +535,7 @@ plugin puts it to sleep after its spindown time.
   summary and round gauges.
   ![Dashboard gauges](../images/dashboard-gauges.jpg)
 - **System > QNAP > Status** for the full list. The list is in groups,
-  one for each set of fans. Each group shows the fan power, the fan speed
+  one for each fan group. Each group shows the fan power, the fan speed
   and the sensor that sets the speed now, then the sensors that the fans
   follow.
 - **Diagnostics > Performance statistics > QNAP** for history graphs
@@ -545,7 +545,7 @@ plugin puts it to sleep after its spindown time.
 ### Change which sensors the fans follow
 
 Each fan follows some temperature sensors. The plugin has a built-in map
-for each model that we tested. On models with one set of fans, all
+for each model that we tested. On models with one fan group, all
 sensors go to those fans. You can change the map:
 
 1. Go to **System > QNAP > Fan sensors**.
@@ -555,7 +555,7 @@ sensors go to those fans. You can change the map:
    such as a chip near a network card. Use 0 for the other sensors.
 5. Click **Save**, then **Apply** in the yellow bar.
 
-Each fan set must keep one sensor or more. At its critical limit, each
+Each fan group must keep one sensor or more. At its critical limit, each
 sensor sends all fans to full speed, also a sensor with no fan.
 
 If you add or remove hardware after you change the map, the **Setting**

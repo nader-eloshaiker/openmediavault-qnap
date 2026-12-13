@@ -5,8 +5,8 @@ data:
   permissions:
     role:
       - admin
-  title: _("QNAP disk temperature")
-  description: _("Hottest disk temperature (sleeping disks are not read).")
+  title: _("QNAP hard disk temperature")
+  description: _("The highest hard disk temperature. The plugin does not read disks that are asleep.")
   type: chart
   reloadPeriod: 10000
   chart:

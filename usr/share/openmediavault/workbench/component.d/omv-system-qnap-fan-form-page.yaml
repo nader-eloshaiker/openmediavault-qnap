@@ -12,13 +12,13 @@ data:
         method: setFanSettings
     hints:
       - type: info
-        text: _("Pick a fan mode, click Save, then Apply. If fan control ever stops, the fans run at full speed to keep your NAS safe. Nothing happening? Open Drivers and click Set up drivers first.")
+        text: _("Before you start, go to Drivers. If you can click Set up drivers, click it. Then select a fan mode, click Save and click Apply. If fan control stops, the fans run at full speed to keep your NAS safe.")
     fields:
       - type: checkbox
         name: enable
         label: _("Control the fans")
         value: false
-        hint: _("Lets OpenMediaVault set the fan speed from the temperatures you choose below, like Smart Fan in QTS.")
+        hint: _("OpenMediaVault sets the fan power from the temperatures below, as Smart Fan does in QTS.")
       - type: select
         name: fanmode
         label: _("Fan mode")
@@ -27,7 +27,7 @@ data:
           data:
             # Block lists: in [a, b] a comma inside a label splits it.
             - - quiet
-              - _("Quiet (slower fans, runs a little warmer)")
+              - _("Quiet (slower fans, a little warmer)")
             - - normal
               - _("Normal (recommended)")
             - - performance
@@ -35,11 +35,11 @@ data:
             - - custom
               - _("Custom (set your own temperatures)")
             - - manual
-              - _("Fixed speed")
-        hint: _("Whatever the mode, the fans always go to full speed if something gets dangerously hot.")
+              - _("Fixed power")
+        hint: _("In all modes, the fans go to full speed if a part gets too hot.")
       - type: numberInput
         name: manualspeed
-        label: _("Fixed fan speed (%)")
+        label: _("Fixed fan power (%)")
         value: 63
         validators:
           min: 0
@@ -54,7 +54,7 @@ data:
                 prop: fanmode
               arg1: manual
       - type: divider
-        title: _("What the fans react to")
+        title: _("Temperatures that the fans follow")
       - type: checkbox
         name: usecpu
         label: _("Processor temperature")
@@ -65,23 +65,23 @@ data:
         value: true
       - type: checkbox
         name: usedisk
-        label: _("Hard drive temperatures")
+        label: _("Hard disk temperatures")
         value: true
-        hint: _("Sleeping drives are never woken up to read them.")
+        hint: _("The plugin never wakes a disk that is asleep to read its temperature.")
       - type: checkbox
         name: usenvme
         label: _("SSD temperatures (NVMe and SATA)")
         value: true
       - type: checkbox
         name: useqm2
-        label: _("Control the fan on QM2 expansion cards")
+        label: _("Control the fan on QM2 cards")
         value: true
-        hint: _("Each card's fan follows the SSDs on that card. Untick to let the card run its own fan.")
+        hint: _("The fan of each card follows the SSDs on that card. Clear this box to let the card control its own fan.")
       - type: container
         fields:
           - type: numberInput
             name: minspeed
-            label: _("Lowest fan speed (%)")
+            label: _("Lowest fan power (%)")
             value: 25
             validators:
               min: 0
@@ -97,7 +97,7 @@ data:
                   arg1: custom
           - type: numberInput
             name: maxspeed
-            label: _("Highest fan speed (%)")
+            label: _("Highest fan power (%)")
             value: 100
             validators:
               min: 0
@@ -115,7 +115,7 @@ data:
         fields:
           - type: numberInput
             name: cpulow
-            label: _("Processor, fans start speeding up at (°C)")
+            label: _("Processor, fans go faster above (°C)")
             value: 55
             validators:
               min: 0
@@ -131,7 +131,7 @@ data:
                   arg1: custom
           - type: numberInput
             name: cpuhigh
-            label: _("Processor, fans at full speed at (°C)")
+            label: _("Processor, full fan speed at (°C)")
             value: 85
             validators:
               min: 0
@@ -149,7 +149,7 @@ data:
         fields:
           - type: numberInput
             name: syslow
-            label: _("Inside the case, fans start speeding up at (°C)")
+            label: _("Case, fans go faster above (°C)")
             value: 30
             validators:
               min: 0
@@ -165,7 +165,7 @@ data:
                   arg1: custom
           - type: numberInput
             name: syshigh
-            label: _("Inside the case, fans at full speed at (°C)")
+            label: _("Case, full fan speed at (°C)")
             value: 45
             validators:
               min: 0
@@ -183,7 +183,7 @@ data:
         fields:
           - type: numberInput
             name: disklow
-            label: _("Hard drives, fans start speeding up at (°C)")
+            label: _("Hard disks, fans go faster above (°C)")
             value: 38
             validators:
               min: 0
@@ -199,7 +199,7 @@ data:
                   arg1: custom
           - type: numberInput
             name: diskhigh
-            label: _("Hard drives, fans at full speed at (°C)")
+            label: _("Hard disks, full fan speed at (°C)")
             value: 48
             validators:
               min: 0
@@ -217,7 +217,7 @@ data:
         fields:
           - type: numberInput
             name: nvmelow
-            label: _("SSDs, fans start speeding up at (°C)")
+            label: _("SSDs, fans go faster above (°C)")
             value: 45
             validators:
               min: 0
@@ -233,7 +233,7 @@ data:
                   arg1: custom
           - type: numberInput
             name: nvmehigh
-            label: _("SSDs, fans at full speed at (°C)")
+            label: _("SSDs, full fan speed at (°C)")
             value: 65
             validators:
               min: 0
@@ -251,7 +251,7 @@ data:
         name: hysteresis
         label: _("Temperature tolerance (°C)")
         value: 3
-        hint: _("How far a temperature must fall before the fans slow down again, so they do not keep speeding up and slowing down.")
+        hint: _("The fans slow down only after the temperature falls by this value. This stops the fans from changing speed again and again.")
         validators:
           min: 0
           max: 15
@@ -277,9 +277,9 @@ data:
           required: true
       - type: numberInput
         name: diskinterval
-        label: _("Read hard drive temperatures every (seconds)")
+        label: _("Read hard disk temperatures every (seconds)")
         value: 60
-        hint: _("Drives that have been idle are only read every 30 minutes, so they can go to sleep.")
+        hint: _("The plugin reads an idle disk only every 30 minutes, so that the disk can go to sleep.")
         validators:
           min: 10
           max: 3600

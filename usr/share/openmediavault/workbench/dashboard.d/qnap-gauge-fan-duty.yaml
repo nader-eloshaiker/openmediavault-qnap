@@ -6,7 +6,7 @@ data:
     role:
       - admin
   title: _("QNAP fan power")
-  description: _("How hard the plugin is running the case fans.")
+  description: _("The power that the plugin gives to the case fans.")
   type: chart
   reloadPeriod: 10000
   chart:

@@ -5,8 +5,8 @@ data:
   permissions:
     role:
       - admin
-  title: _("QNAP system temperature")
-  description: _("Hottest embedded controller (system) temperature.")
+  title: _("QNAP case temperature")
+  description: _("The highest temperature inside the case.")
   type: chart
   reloadPeriod: 10000
   chart:
@@ -22,6 +22,6 @@ data:
       formatter: template
       formatterConfig: "{% if value == value %}{{ value | tofixed(0) }} °C{% else %}No reading{% endif %}"
     dataConfig:
-      - label: _("System")
+      - label: _("Case")
         prop: system
         backgroundColor: "#4cd964"

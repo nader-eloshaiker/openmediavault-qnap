@@ -26,7 +26,7 @@ COLORS = ['#ff1300', '#0bb6ff', '#00df00', '#fdaf00', '#9b59b6', '#1abc9c',
 
 TEMPERATURE_LABELS = {
     'cpu': 'CPU',
-    'system': 'System (EC)',
+    'system': 'Case',
     'disk': 'Hard disks',
     'nvme': 'SSDs',
     'qm2': 'QM2 slots',
@@ -34,10 +34,10 @@ TEMPERATURE_LABELS = {
 
 # (graph, collectd type, title, vertical label, GPRINT unit)
 GRAPHS = [
-    ('temperature', 'temperature', 'Temperatures (hottest per source)',
+    ('temperature', 'temperature', 'Temperatures (highest per source)',
      'Celsius', 'C'),
     ('fanspeed', 'fanspeed', 'Fan speed', 'RPM', 'RPM'),
-    ('duty', 'percent', 'Fan duty', 'Percent', '%%'),
+    ('duty', 'percent', 'Fan power', 'Percent', '%%'),
 ]
 
 
@@ -51,11 +51,11 @@ def label(kind, name):
         index = int(match.group(1))
         return 'QM2' if index == 0 else 'QM2 #{}'.format(index + 1)
     if name == 'pwm':
-        return 'Chassis'
+        return 'Case fans'
     if name.endswith('_fans'):  # Fan groups (FAN_GROUPS): cpu_fans ...
         return {'cpu_fans': 'CPU fans'}.get(
             name, name.replace('_', ' ').capitalize())
-    return 'Chassis {}'.format(name)
+    return 'Case {}'.format(name)
 
 
 class Plugin(openmediavault.mkrrdgraph.IPlugin):

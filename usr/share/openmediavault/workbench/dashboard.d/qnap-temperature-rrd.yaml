@@ -4,7 +4,7 @@ data:
   id: 4c0e6f0a-6b1e-4a52-9a6c-1f7d3f0b2e71
   type: rrd
   title: _("QNAP temperature history")
-  description: _("Hottest temperature per source over the last day.")
+  description: _("The highest temperature of each source in the last day.")
   permissions:
     role:
       - admin

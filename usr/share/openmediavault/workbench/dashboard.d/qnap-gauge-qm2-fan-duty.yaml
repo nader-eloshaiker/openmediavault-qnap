@@ -6,7 +6,7 @@ data:
     role:
       - admin
   title: _("QNAP QM2 fan power")
-  description: _("How hard the plugin is running the QM2 card fan.")
+  description: _("The power that the plugin gives to the QM2 card fan.")
   type: chart
   reloadPeriod: 10000
   chart:

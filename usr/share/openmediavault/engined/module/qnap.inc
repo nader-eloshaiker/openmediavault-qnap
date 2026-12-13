@@ -30,7 +30,7 @@ class OMVModuleQnap extends \OMV\Engine\Module\ServiceAbstract
 
 	public function getDescription()
 	{
-		return gettext("QNAP fan, LED and front panel control.");
+		return gettext("QNAP fan, light and front panel control.");
 	}
 
 	public function getStatus()
@@ -55,7 +55,7 @@ class OMVModuleQnap extends \OMV\Engine\Module\ServiceAbstract
 		return [[
 			"id" => "qnap",
 			"type" => gettext("Hardware"),
-			"title" => gettext("QNAP hardware (fans, temperatures, disks, pools)")
+			"title" => gettext("QNAP hardware (fans, temperatures, disks, storage pools)")
 		]];
 	}
 

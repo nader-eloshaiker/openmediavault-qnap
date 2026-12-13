@@ -15,17 +15,17 @@ data:
         name: ledstatus
         label: _("Use the Status light")
         value: true
-        hint: _("Works like QTS. Green means all is well. Red means a fan or sensor problem, a failed disk group or a volume that is nearly full. Blinking red means a disk group is running on fewer disks than it should (degraded). Green and red in turn means a disk group is being rebuilt.")
+        hint: _("Works as in QTS. Green shows that all is well. Red shows that a fan or sensor has a problem, a storage pool failed, or a volume is almost full. Blinking red shows that a storage pool lost a disk but still works (degraded). Green and red in turn show that a storage pool rebuild is in progress.")
       - type: checkbox
         name: leddisk
         label: _("Use the disk lights")
         value: true
-        hint: _("One light per drive bay and per QM2 card slot. Green when a disk is in the slot, flickering while it is busy, red when the disk reports a fault or has failed out of its disk group.")
+        hint: _("One light for each disk bay and each QM2 card slot. Green shows that a disk is in the slot. Fast green flashes show that the disk is busy. Red shows that the disk has a fault, or that its storage pool removed it.")
       - type: checkbox
         name: ledsleep
-        label: _("Show sleeping disks")
+        label: _("Show disks that are asleep")
         value: true
-        hint: _("A sleeping disk's light gives a short green flash every few seconds, like a laptop's sleep light. The light changes at the next disk check, so it can take a while after the disk falls asleep. With the openmediavault-spindown plugin it changes as soon as that plugin puts the disk to sleep.")
+        hint: _("When a disk is asleep, its light gives a short green flash every few seconds, as the sleep light of a laptop does. The light changes at the next disk check, some time after the disk goes to sleep. With the openmediavault-spindown plugin, the light changes immediately when that plugin puts the disk to sleep.")
         modifiers:
           - type: visible
             constraint:
@@ -107,7 +107,7 @@ data:
         name: lcd
         label: _("Use the front LCD")
         value: true
-        hint: _("The bottom button (Select) shows the next page, the top button (Enter) the previous one.")
+        hint: _("The bottom button (Select) shows the next page. The top button (Enter) shows the previous page.")
         modifiers:
           - type: visible
             constraint:
@@ -116,9 +116,9 @@ data:
                 prop: haslcd
       - type: select
         name: lcdtimeout
-        label: _("Turn the LCD off")
+        label: _("Turn off the LCD after")
         value: 60
-        hint: _("After this long without a button press. Press either button to turn it back on.")
+        hint: _("The time without a button press. Press a button to turn on the LCD again.")
         store:
           data:
             - - 30
@@ -151,7 +151,7 @@ data:
         name: lcdschedule
         label: _("Keep the LCD off outside set hours")
         value: false
-        hint: _("Outside these hours it stays dark; a button press still lights it for a while.")
+        hint: _("Outside these hours, the LCD stays off. A button press turns it on for a short time.")
         modifiers:
           - type: visible
             constraint:
@@ -222,7 +222,7 @@ data:
         name: lcdstart
         label: _("Start page")
         value: status
-        hint: _("Shown when the LCD turns back on.")
+        hint: _("The LCD shows this page when it turns on again.")
         store:
           data:
             - - status
@@ -261,7 +261,7 @@ data:
                   prop: lcd
       - type: select
         name: lcdcycle
-        label: _("Change page by itself")
+        label: _("Change the page automatically")
         value: 0
         store:
           data:
@@ -289,7 +289,7 @@ data:
         name: lcdtemps
         label: _("Show temperatures")
         value: true
-        hint: _("CPU, inside the case, warmest and coolest disk")
+        hint: _("Processor, case, hottest disk and coolest disk")
         modifiers:
           - type: visible
             constraint:
@@ -338,7 +338,7 @@ data:
         name: lcdgpu
         label: _("Show graphics card use and memory")
         value: true
-        hint: _("NVIDIA or AMD; left out when there is none")
+        hint: _("NVIDIA or AMD. Not shown if the NAS has no graphics card.")
         modifiers:
           - type: visible
             constraint:
@@ -355,7 +355,7 @@ data:
         name: lcdpools
         label: _("Show storage pools")
         value: true
-        hint: _("One page each, with its health and how full it is.")
+        hint: _("One page for each storage pool, with its health and how full it is.")
         modifiers:
           - type: visible
             constraint:
