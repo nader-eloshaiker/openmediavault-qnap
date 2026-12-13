@@ -135,7 +135,7 @@ PRESETS = {
 }
 # Fan group names per model ({pwmN: label}). Other groups are "Fan group N".
 FAN_GROUP_LABELS = {
-    "TS-877": {"pwm7": "CPU fans", "pwm1": "System fans"},
+    "TS-877": {"pwm7": "CPU fans", "pwm1": "Case fans"},
 }
 # Built-in fan sensor maps, measured on the box: {model: {sensor: (fan
 # groups, offset)}}. A sensor is "cpu", an EC sensor name ("temp7"),
@@ -2461,8 +2461,11 @@ def build_status(hw, rows, pwm, mode, reason, faults, running, cards=(),
     pwm_rows = [pwm_row("pwm", "Fan duty", pwm)] if pwm is not None else []
     for label, group_pwm in groups:
         if group_pwm is not None:
-            pwm_rows.append(pwm_row(re.sub(r"\W+", "_", label.lower()),
-                                    label + " duty", group_pwm))
+            name = re.sub(r"\W+", "_", label.lower())
+            # The graph data name stays as before the 8.0.26 rename, so
+            # the TS-877 graph keeps its history.
+            name = {"case_fans": "system_fans"}.get(name, name)
+            pwm_rows.append(pwm_row(name, label + " duty", group_pwm))
     for card, card_pwm in cards:
         fan_rows.append(fan_row("qm2", card.name + "-fan1",
                                 card.label + " fan", card.fan()["rpm"]))
