@@ -133,41 +133,48 @@ PRESETS = {
         "nvme": (40, 60), "pwm": (100, 255),
     },
 }
-# Models whose fan groups cool different parts, measured on the box:
-# {model: {pwmN: (label, sources the group follows)}}. Groups and models not
-# listed drive every pwmN together from every source. TS-877 (2026-12-03):
-# with fan7/8 slowed a 90 s full CPU load reached 69 C and kept rising,
-# with fan1/2 slowed it levelled at 58 C, so pwm7 are the CPU fans and pwm1
-# the system fans. Disks drive both until it is measured which group
-# cools the bays. Critical temperatures still drive every group to full.
-# "board": the EC sensors in EC_SENSOR_OFFSET (on a component, not in the
-# case air). TS-877 temp7 sits in the board compartment the CPU fans cool:
-# with only fan7/8 at 60 % it fell from 50 to 39 C in 6 minutes, while the
-# system fans at 75 % had barely moved it (2026-12-13).
-FAN_GROUPS = {
-    "TS-877": {"pwm7": ("CPU fans", ("cpu", "disk", "board")),
-               "pwm1": ("System fans", ("system", "disk", "nvme"))},
+# Fan group names per model ({pwmN: label}). Other groups are "Fan group N".
+FAN_GROUP_LABELS = {
+    "TS-877": {"pwm7": "CPU fans", "pwm1": "System fans"},
 }
+# Built-in fan sensor maps, measured on the box: {model: {sensor: (fan
+# groups, offset)}}. A sensor is "cpu", an EC sensor name ("temp7"),
+# "system" (every EC sensor not named), "hdd" (all hard disks) or "ssd"
+# (all SATA and NVMe SSDs). The offset is the degrees a sensor counts
+# cooler, for sensors that sit on a component rather than in the case air;
+# the Status page shows the real value. A model, or a sensor, that is not
+# listed drives every fan group. Users can override any of it (fanmap).
+# TS-877 (2026-12-03): with fan7/8 slowed a 90 s full CPU load reached 69 C
+# and kept rising, with fan1/2 slowed it levelled at 58 C, so pwm7 are the
+# CPU fans and pwm1 the system fans. temp7 sits in the board compartment
+# beside the PCIe cards: with only fan7/8 at 60 % it fell from 50 to 39 C
+# in 6 minutes, while the system fans at 75 % had barely moved it
+# (2026-12-13). It idles at 45-53 C with the case air at 35-38 C, so it
+# counts 15 C cooler. Disks drive both groups until it is measured which
+# group cools the bays.
+FAN_MAPS = {
+    "TS-877": {
+        "cpu": (("pwm7",), 0),
+        "temp7": (("pwm7",), 15),
+        "system": (("pwm1",), 0),
+        "hdd": (("pwm1", "pwm7"), 0),
+        "ssd": (("pwm1",), 0),
+    },
+}
+# Map sensor ids for the sources (anything else is an EC sensor).
+SENSOR_SOURCE = {"cpu": "cpu", "hdd": "disk", "ssd": "nvme"}
+SOURCE_SENSOR = {"cpu": "cpu", "disk": "hdd", "nvme": "ssd"}
+# Largest offset a map may give a sensor.
+MAX_SENSOR_OFFSET = 30
 # Added to the presets' system range (not to Custom) on models whose EC
 # system sensors idle warmer than on the TS-253D the presets were tuned on:
 # the TS-877's temp7 idles at 34-36 C, which on Normal (30-45) alone asked
 # for 55 %.
 SYSTEM_RANGE_OFFSET = {"TS-877": 5}
-# EC system sensors that sit on a component rather than in the case air,
-# per model: {name: degrees subtracted before the reading meets the system
-# range and the system critical limit}. The Status page shows the real
-# value. TS-877 temp7 (2026-12-03): 34-36 C idle but 44-45 C under a long
-# disk copy with the other case sensors at 33-34 C and the system fans at
-# 75 %, so more air barely moved it while it ran the system fans up. The
-# idle reading was taken with the fans at 70-100 %: at their Normal floor
-# it idles at 45-48 C (53 C on Quiet, 2026-12-13) with the case air at
-# 35-38 C, so at 10 it held the system fans at 40 % on an idle box.
-EC_SENSOR_OFFSET = {"TS-877": {"temp7": 15}}
 # Above these temperatures the fans always run at full speed.
-# QM2 card slot sensors use the NVMe limits and curve; board sensors the
-# system ones (after their offset).
-CRITICAL = {"cpu": 90, "system": 55, "board": 55, "disk": 55, "nvme": 75,
-            "qm2": 75}
+# QM2 card slot sensors use the NVMe limits and curve. A sensor's map
+# offset counts against its limit too.
+CRITICAL = {"cpu": 90, "system": 55, "disk": 55, "nvme": 75, "qm2": 75}
 
 log = logging.getLogger("qnapd")
 
@@ -272,6 +279,107 @@ def panel_brightness(settings, minutes):
         else settings.ledbrightness
 
 
+def parse_fanmap(value):
+    """{sensor: (fan groups, offset)} from a stored fan map. The setting is
+    text, "sensor=fans:offset" joined by ";", with fans "pwm1+pwm7" or
+    "none" (OMV reads a setting that looks like JSON as an object). A JSON
+    object {sensor: {"fans": [...], "offset": n}}, or the exported form
+    with it under "sensors", works too. Bad entries are dropped; never
+    raises."""
+    if isinstance(value, str) and "=" in value and \
+            not value.lstrip().startswith("{"):
+        result = {}
+        for item in value.split(";"):
+            match = re.match(r"^([a-z0-9]+)=(none|pwm\d+(?:\+pwm\d+)*):"
+                             r"(\d{1,2})$", item.strip())
+            if match:
+                fans = () if match.group(2) == "none" else \
+                    tuple(match.group(2).split("+"))
+                result[match.group(1)] = (fans, min(MAX_SENSOR_OFFSET,
+                                                    int(match.group(3))))
+        return result
+    if isinstance(value, str):
+        try:
+            value = json.loads(value) if value.strip() else {}
+        except ValueError:
+            return {}
+    if not isinstance(value, dict):
+        return {}
+    if isinstance(value.get("sensors"), dict):
+        value = value["sensors"]
+    result = {}
+    for sensor, entry in value.items():
+        if not isinstance(sensor, str) or not isinstance(entry, dict):
+            continue
+        fans = entry.get("fans", [])
+        if not isinstance(fans, list) or \
+                not all(isinstance(f, str) and re.match(r"^pwm\d+$", f)
+                        for f in fans):
+            continue
+        offset = min(MAX_SENSOR_OFFSET, max(0, to_int(entry.get("offset"),
+                                                      0)))
+        result[sensor] = (tuple(fans), offset)
+    return result
+
+
+class FanMap:
+    """Which fan groups each temperature sensor drives, and how many
+    degrees cooler it counts (see FAN_MAPS for the sensor ids)."""
+
+    def __init__(self, model, groups, mode="builtin", custom=None):
+        self.model = model
+        self.groups = list(groups)
+        self.custom = dict(custom or {}) if mode == "custom" else None
+
+    def builtin(self, sensor):
+        """(fan groups, offset) from the model's map; every group for
+        sensors and models it does not list, or whose groups are not
+        there."""
+        table = FAN_MAPS.get(self.model, {})
+        entry = table.get(sensor)
+        if entry is None and sensor_source(sensor) == "system":
+            entry = table.get("system")
+        if entry is None:
+            return tuple(self.groups), 0
+        fans = tuple(g for g in entry[0] if g in self.groups)
+        if entry[0] and not fans:
+            fans = tuple(self.groups)
+        return fans, entry[1]
+
+    def entry(self, sensor):
+        """(fan groups, offset, state): state "builtin" (built-in map),
+        "custom" (the user's map) or "new" (the user's map does not list
+        this sensor, so it follows the built-in map)."""
+        if self.custom is None:
+            return self.builtin(sensor) + ("builtin",)
+        if sensor not in self.custom:
+            return self.builtin(sensor) + ("new",)
+        fans, offset = self.custom[sensor]
+        return tuple(g for g in fans if g in self.groups), offset, "custom"
+
+    def missing(self, present):
+        """Sensors in the user's map that this NAS does not have."""
+        return sorted(set(self.custom or ()) - set(present))
+
+    def new(self, present):
+        """Sensors this NAS has that the user's map does not list."""
+        if self.custom is None:
+            return []
+        return sorted(set(present) - set(self.custom))
+
+
+def sensor_source(sensor):
+    """The source (range and limit) a fan map sensor id belongs to."""
+    return SENSOR_SOURCE.get(sensor, "system")
+
+
+def sensor_order(sensor):
+    """Sort key: the CPU, EC sensors by number, hard disks, SSDs."""
+    rank = {"cpu": 0, "hdd": 2, "ssd": 3}.get(sensor, 1)
+    digits = re.sub(r"\D", "", sensor)
+    return rank, int(digits) if digits else 0, sensor
+
+
 class Settings:
     """Typed view of conf.service.qnap as rendered by salt."""
 
@@ -341,9 +449,11 @@ class Settings:
         # QM2 cards: each card fan follows its own slot and NVMe sensors.
         self.use["qm2"] = to_bool(raw.get("useqm2", True))
         self.ranges["qm2"] = self.ranges["nvme"]
-        # Board sensors are system sensors on a component.
-        self.use["board"] = self.use["system"]
-        self.ranges["board"] = self.ranges["system"]
+        # Fan sensor map: the model's built-in map, or the user's own.
+        self.fanmapmode = raw.get("fanmapmode", "builtin")
+        if self.fanmapmode not in ("builtin", "custom"):
+            self.fanmapmode = "builtin"
+        self.fanmap = parse_fanmap(raw.get("fanmap"))
 
     @staticmethod
     def _task(value, actions=False):
@@ -2203,35 +2313,63 @@ def temp_row(source, name, label, value, offset=0):
             "limit": CRITICAL[source] + offset}
 
 
-def collect(hw, settings, disks=None, now=None):
-    """Return ({source: [temps]}, [rows]) for the enabled sources."""
+def group_ids(hw):
+    """The fan groups ("pwm1", "pwm7", ...) of the NAS."""
+    return [os.path.basename(p) for p in hw.pwm_paths()]
+
+
+def collect(hw, settings, disks=None, now=None, fanmap=None):
+    """Return ([sensor], [rows]) for every temperature sensor. A sensor is
+    {sensor, source, name, value, counted, fans, offset, state}: its fan
+    map id, its source (range and limit), its row name, the reading, the
+    reading less its map offset (what the curve and the critical limit
+    see), and its map entry. Rows carry sensor, fans and offset too."""
     now = time.monotonic() if now is None else now
+    if fanmap is None:
+        fanmap = FanMap(hw.model(), group_ids(hw), settings.fanmapmode,
+                        settings.fanmap)
     drives = disks.get(now) if disks else []
     # SATA SSDs follow the SSD (NVMe) range and limit: they run warmer than
     # hard disks and are fine there, so on the hard disk range a warm M.2
     # SATA SSD drove the fans on its own.
-    sensors = {
+    found = {
         "cpu": hw.cpu_temps(),
         "system": hw.system_temps(),
         "nvme": hw.nvme_temps() + [d for d in drives if is_ssd(d[0])],
         "disk": [d for d in drives if not is_ssd(d[0])],
     }
-    offsets = EC_SENSOR_OFFSET.get(hw.model(), {}) if sensors["system"] \
-        else {}
-    readings = {src: [t for name, _, t in values]
-                for src, values in sensors.items()}
-    # Board sensors (EC_SENSOR_OFFSET) count their offset cooler on the
-    # system range and limit, as a source of their own so a model's fan
-    # groups can send them to the fans that cool them. Their rows stay
-    # "system".
-    readings["system"] = [t for name, _, t in sensors["system"]
-                          if name not in offsets]
-    readings["board"] = [t - offsets[name] for name, _, t in sensors["system"]
-                         if name in offsets]
-    rows = [temp_row(src, name, label, t,
-                     offsets.get(name, 0) if src == "system" else 0)
-            for src in SOURCES for name, label, t in sensors[src]]
-    return readings, rows
+    sensors, rows = [], []
+    for src in SOURCES:
+        for name, label, value in found[src]:
+            sensor = SOURCE_SENSOR.get(src, name)
+            fans, offset, state = fanmap.entry(sensor)
+            sensors.append({"sensor": sensor, "source": src, "name": name,
+                            "value": value, "counted": value - offset,
+                            "fans": list(fans), "offset": offset,
+                            "state": state})
+            row = temp_row(src, name, label, value, offset)
+            row.update(sensor=sensor, fans=list(fans), offset=offset)
+            rows.append(row)
+    return sensors, rows
+
+
+def by_source(sensors, group=None):
+    """{source: [counted temps]} of the sensors that drive a fan group
+    (any group when group is True; all sensors when it is None)."""
+    result = {src: [] for src in SOURCES}
+    for s in sensors:
+        if group is None or (group is True and s["fans"]) or \
+                group in s["fans"]:
+            result[s["source"]].append(s["counted"])
+    return result
+
+
+def present_sensors(sensors):
+    """Fan map ids of the sensors this NAS has, sleeping disks included."""
+    present = {s["sensor"] for s in sensors}
+    for dev in DiskTemps.devices():
+        present.add("ssd" if is_ssd(dev) else "hdd")
+    return present
 
 
 def collect_cards(hw):
@@ -2280,9 +2418,11 @@ def gauges(rows):
 
 
 def build_status(hw, rows, pwm, mode, reason, faults, running, cards=(),
-                 storage=None, slots=(), groups=()):
+                 storage=None, slots=(), groups=(), fangroups=None,
+                 fanmap=None):
     """cards: [(Qm2Card, pwm or None)]; storage: (state, reasons); groups:
-    [(label, pwm)] for models with FAN_GROUPS (pwm is then the highest)."""
+    [(label, pwm)] for NAS models with several fan groups (pwm is then the
+    highest); fangroups and fanmap: for the Status and Fan sensors pages."""
     fan_rows = [fan_row("fan", f["name"], f["name"], f["rpm"])
                 for f in hw.fans()]
     pwm_rows = [pwm_row("pwm", "Fan duty", pwm)] if pwm is not None else []
@@ -2309,6 +2449,8 @@ def build_status(hw, rows, pwm, mode, reason, faults, running, cards=(),
         "storage": {"state": storage[0], "reasons": storage[1]}
                    if storage else None,
         "slots": list(slots),
+        "fangroups": fangroups or [],
+        "fanmap": fanmap,
         "rows": fan_rows + pwm_rows + rows + (
             [{"type": "storage", "source": "storage", "name": "storage",
               "label": "Storage", "unit": "",
@@ -2338,6 +2480,8 @@ class Zone:
         self.hold = {}
         self.pwm = None
         self.last_write = 0.0
+        # The sensor that asks for the most speed now, for the Status page.
+        self.now = None
 
 
 class Daemon:
@@ -2367,16 +2511,21 @@ class Daemon:
         self.fan_beep = None  # when the fan-failure alarm last sounded
         self.storage_seen = None  # storage state at the last step
         self.chassis = Zone("chassis", MIN_PWM_CHASSIS)
-        # [(Zone, pwm path, sources)] when the model's fan groups follow
-        # different sources (FAN_GROUPS); otherwise one chassis zone.
+        # [(Zone, pwm path, group id)] when the NAS has more than one fan
+        # group, each driven from the sensors the fan map gives it;
+        # otherwise the chassis zone drives the fans.
+        paths = self.hw.pwm_paths()
+        labels = FAN_GROUP_LABELS.get(model, {})
         self.groups = []
-        if model in FAN_GROUPS:
-            for path in self.hw.pwm_paths():
-                label, sources = FAN_GROUPS[model].get(
-                    os.path.basename(path),
-                    (os.path.basename(path), SOURCES))
-                self.groups.append((Zone(label, MIN_PWM_CHASSIS), path,
-                                    sources))
+        if len(paths) > 1:
+            for n, path in enumerate(paths, 1):
+                group = os.path.basename(path)
+                self.groups.append((Zone(labels.get(group,
+                                                    "Fan group %d" % n),
+                                         MIN_PWM_CHASSIS), path, group))
+        self.fanmap = FanMap(model, [os.path.basename(p) for p in paths],
+                             settings.fanmapmode, settings.fanmap)
+        self.map_warnings = []
         self.lcd = None
         if settings.lcd and model in LCD_PORTS:
             self.lcd = Lcd(LCD_PORTS[model], settings.lcdtimeout,
@@ -2387,7 +2536,6 @@ class Daemon:
         if offset and settings.fanmode in PRESETS:
             low, high = settings.ranges["system"]
             settings.ranges["system"] = (low + offset, high + offset)
-            settings.ranges["board"] = settings.ranges["system"]
         self.cards = {}
         self.cpu_history = collections.deque()
         self.zero_rpm = {}
@@ -2463,16 +2611,21 @@ class Daemon:
 
     def step(self, now=None):
         now = time.monotonic() if now is None else now
-        readings, rows = collect(self.hw, self.settings, self.disks, now)
-        smoothed = self.smooth_cpu(readings, now)
+        sensors, rows = collect(self.hw, self.settings, self.disks, now,
+                                self.fanmap)
+        raw = by_source(sensors)
+        cpu = self.smooth_cpu(raw, now).get("cpu")
         if self.groups:
-            pwm, reason, faults = self.step_groups(smoothed, readings, now)
+            pwm, reason, faults = self.step_groups(sensors, raw, cpu, now)
         else:
-            pwm, reason, faults = self.decide(self.chassis, smoothed,
-                                              readings)
+            readings = self.zone_readings(sensors, True, cpu)
+            pwm, reason, faults = self.decide(self.chassis, readings, raw)
+            self.chassis.now = self.in_control(sensors, True)
             faults += self.apply(self.chassis, pwm, reason, self.hw.set_pwm,
                                  now, self.hw.read_pwm())
             faults += self.check_fans(self.hw.fans(), self.chassis.pwm)
+        present = present_sensors(sensors)
+        map_warnings = self.check_map(present)
 
         cards = []
         for card, temps, card_rows in collect_cards(self.hw):
@@ -2506,34 +2659,62 @@ class Daemon:
             self.led.set(status_led_state(faults, storage[0]))
         self.alarms(faults, storage[0], now)
         self.notifier.update(hardware_problems(faults, reason, errors,
-                                               storage), now)
+                                               storage) | set(map_warnings),
+                             now)
         status = build_status(self.hw, rows, self.chassis.pwm,
                               self.settings.fanmode, reason, faults, True,
                               cards, storage,
                               self.disk_leds.snapshot() if self.disk_leds
                               else (),
-                              [(z.name, z.pwm) for z, _, _ in self.groups])
+                              [(z.name, z.pwm) for z, _, _ in self.groups],
+                              self.fangroups_status(),
+                              self.fanmap_status(sensors, present))
         write_status(status)
         if self.lcd:
             self.lcd.status = status
         return status
 
-    def step_groups(self, smoothed, raw, now):
-        """One zone per fan group, each from its own sources (FAN_GROUPS).
-        Critical temperatures are checked on every source, so any of them
-        still drives every group to full speed. Returns (highest pwm,
+    def zone_readings(self, sensors, group, cpu):
+        """{source: [counted temps]} of the sensors that drive a group,
+        with the CPU replaced by its smoothed value."""
+        readings = by_source(sensors, group)
+        if readings["cpu"] and cpu:
+            readings["cpu"] = cpu
+        return readings
+
+    def in_control(self, sensors, group):
+        """The sensor of a group that asks for the most speed now, or None
+        when none is above the start of its range."""
+        best, level = None, 0.0
+        for s in sensors:
+            if not (group is True and s["fans"] or group in s["fans"]) or \
+                    not self.settings.use.get(s["source"]):
+                continue
+            low, high = self.settings.ranges[s["source"]]
+            d = demand(s["counted"], low, high)
+            if d > level:
+                best, level = s, d
+        if best is None:
+            return None
+        return {"sensor": best["sensor"], "name": best["name"],
+                "value": round(best["value"], 1)}
+
+    def step_groups(self, sensors, raw, cpu, now):
+        """One zone per fan group, each from the sensors the fan map gives
+        it. Critical temperatures are checked on every sensor, so any of
+        them still drives every group to full speed. Returns (highest pwm,
         its reason, faults); the chassis zone records the highest."""
         faults, results = [], []
         fans = self.hw.fans()
-        for zone, path, sources in self.groups:
-            readings = {src: smoothed.get(src, []) for src in sources}
+        for zone, path, group in self.groups:
+            readings = self.zone_readings(sensors, group, cpu)
             pwm, reason, zone_faults = self.decide(zone, readings, raw)
+            zone.now = self.in_control(sensors, group)
             faults += ["%s: %s" % (zone.name, f) for f in zone_faults]
             faults += self.apply(zone, pwm, reason,
                                  lambda value, p=path: write(
                                      p, min(PWM_MAX, max(0, int(value)))),
                                  now, read_int(path))
-            group = os.path.basename(path)
             faults += self.check_fans(
                 [f for f in fans if self.hw.fan_group(f["name"]) == group],
                 zone.pwm)
@@ -2542,6 +2723,74 @@ class Daemon:
         pwm, reason = max(results, key=lambda r: r[0])
         self.chassis.pwm = pwm
         return pwm, reason, faults
+
+    def check_map(self, present):
+        """Warnings for a user's fan map that no longer fits the NAS:
+        sensors it lists that are gone, and new sensors it does not list
+        (they follow the built-in map). Logged when they change."""
+        warnings = ["Fan sensor map: sensor %s is missing" % s
+                    for s in self.fanmap.missing(present)] + \
+            ["Fan sensor map: new sensor %s uses the built-in setting" % s
+             for s in self.fanmap.new(present)]
+        if warnings != self.map_warnings:
+            for warning in warnings:
+                log.warning("%s", warning)
+            self.map_warnings = warnings
+        return warnings
+
+    def fangroups_status(self):
+        """Each fan group with its duty, fans and the sensor in control."""
+        fans = [f["name"] for f in self.hw.fans()]
+        zones = [(zone, group) for zone, _, group in self.groups] or \
+            [(self.chassis, g) for g in self.fanmap.groups[:1]]
+        result = []
+        for zone, group in zones:
+            result.append({
+                "id": group,
+                "label": zone.name if self.groups else "Fans",
+                "duty": int(round(zone.pwm * 100.0 / PWM_MAX))
+                if zone.pwm is not None else None,
+                "fans": [f for f in fans if not self.groups or
+                         self.hw.fan_group(f) == group],
+                "now": zone.now,
+            })
+        return result
+
+    def fanmap_status(self, sensors, present):
+        """The fan map as the NAS uses it, for the Fan sensors page."""
+        missing = self.fanmap.missing(present)
+        values = {}
+        for s in sensors:
+            values[s["sensor"]] = max(s["value"],
+                                      values.get(s["sensor"], s["value"]))
+        entries = []
+        for sensor in sorted(present | set(missing), key=sensor_order):
+            if sensor in missing:
+                fans, offset = self.fanmap.custom[sensor]
+                state = "missing"
+            else:
+                fans, offset, state = self.fanmap.entry(sensor)
+            builtin_fans, builtin_offset = self.fanmap.builtin(sensor)
+            entries.append({
+                "sensor": sensor, "source": sensor_source(sensor),
+                "fans": list(fans), "offset": offset, "state": state,
+                "value": round(values[sensor], 1)
+                if sensor in values else None,
+                "builtin": {"fans": list(builtin_fans),
+                            "offset": builtin_offset},
+            })
+        labels = {zone_group: zone.name for zone, _, zone_group in
+                  self.groups}
+        return {
+            "mode": "custom" if self.fanmap.custom is not None
+            else "builtin",
+            "model": self.fanmap.model,
+            "known": self.fanmap.model in FAN_MAPS,
+            "groups": [{"id": g, "label": labels.get(g, "Fans")}
+                       for g in self.fanmap.groups],
+            "sensors": entries,
+            "warnings": list(self.map_warnings),
+        }
 
     FAN_ALARM_SECONDS = 300  # QTS: 3 long beeps every 5 minutes
 

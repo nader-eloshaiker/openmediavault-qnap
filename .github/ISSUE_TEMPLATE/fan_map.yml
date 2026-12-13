@@ -1,0 +1,50 @@
+name: Fan sensor map
+description: Send a fan sensor map that works better on your QNAP model, so that it can become the built-in map.
+title: "Fan sensor map: "
+labels: [model-support]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Maps from owners are how other models get a good
+        built-in map. To get the map, go to System > QNAP > Fan sensors in
+        OpenMediaVault and click **Copy map**. The text has your model and
+        board codes. It has no serial numbers.
+  - type: input
+    id: model
+    attributes:
+      label: NAS model
+      placeholder: TS-877
+    validations:
+      required: true
+  - type: textarea
+    id: map
+    attributes:
+      label: The map
+      description: Paste the full text that Copy map gives.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why this map is better
+      description: >
+        Tell us what you changed and what you saw. For example, which fans
+        cool a sensor (a sensor that falls when only one fan group runs
+        faster), fan speeds before and after, or temperatures under load.
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Cards and drives
+      description: PCIe cards (network, GPU, QM2) and drives in the NAS. Hot cards can change which fans a sensor needs.
+      placeholder: "Intel X550 10GbE card, RTX 2000 GPU, 4 hard drives, 2 M.2 SATA SSDs"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I read the map. It has no serial numbers, host names or IP addresses.
+          required: true

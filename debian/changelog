@@ -1,3 +1,21 @@
+openmediavault-qnap (8.0.23) stable; urgency=low
+
+  * New Fan sensors page (System > QNAP > Fan sensors). It shows which
+    sensors each fan follows. Each model that we tested has a built-in
+    map. On models with one set of fans, all sensors go to those fans.
+    You can change the fans of each sensor, or set No fan, and give a
+    sensor on a hot part a number of degrees to count cooler.
+  * If the hardware changes after you change the map, the page shows
+    Missing or New sensors, and the plugin writes a warning to the log
+    (and sends an email if email alerts are on).
+  * Copy map and Paste map share a map as text. A new GitHub issue form
+    (Fan sensor map) collects maps for more models.
+  * The Status page and the Overview are now in groups: each set of fans
+    with its power, its speed and the sensor that sets it now, then the
+    sensors it follows.
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Sun, 13 Dec 2026 19:23:21 +1100
+
 openmediavault-qnap (8.0.22) stable; urgency=low
 
   * TS-877: the warm board sensor (EC temp7) now drives the CPU fans, not

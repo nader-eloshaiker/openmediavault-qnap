@@ -22,6 +22,7 @@ Defaults live only in `usr/share/openmediavault/datamodels/conf.service.qnap.jso
 | Fan control | `enable`, `interval`, `fanmode`, `manualpwm`, `minpwm`, `maxpwm`, `hysteresis`, `use{cpu,system,disk,nvme,qm2}`, `{cpu,sys,disk,nvme}{low,high}`, `diskinterval` | `setFanSettings` |
 | Front panel | `ledstatus`, `leddisk`, `ledsleep` (8.0.18), `ledbrightness`, `volumefull` (8.0.2), `lednight`, `lednightstart`, `lednightend`, `lednightbrightness` (8.0.3), `lcd`, `lcdtimeout` (8.0.14; 0 = never off since 8.0.15), `lcdschedule`, `lcdon`, `lcdoff`, `lcdstart`, `lcdcycle`, `lcdtemps`, `lcdfans`, `lcdcpu`, `lcdgpu`, `lcdpools`, `lcdnetwork`, `lcddisks`, `lcdclock`, `lcduptime`, `lcdsystem` (8.0.15); the LCD fields show only when `getHardwareSettings` returns `haslcd` | `setFrontPanelSettings` |
 | Buttons | `beep`, `usbcopytask`, `resettask` (8.0.4; task = a Scheduled Task uuid or empty; `resettask` can also be `shutdown` or `reboot` since 8.0.19) | `setButtonSettings` |
+| Fan sensors | `fanmapmode` (`builtin`/`custom`), `fanmap` (text `sensor=fans:offset;…`, fans `pwm1+pwm7` or `none`) (8.0.23); edited per sensor, not as a form | `setFanSensor`, `removeFanSensor`, `importFanMap`, `resetFanMap` |
 | Power | `powerrecovery`, `eupmode`, `rebootefi` | `setPowerSettings` |
 | Drivers | `loadmodule`, `skiphwcheck`, `loadqm2` | `setDriverSettings` |
 
@@ -46,6 +47,11 @@ Adding a field: follow `.claude/skills/add-setting/SKILL.md`.
 | `getHardwareSettings` | admin | config plus read-only page values: `driverstatus`, `headersstatus`, `qm2cards`, `needssetup` (drivers missing / not running / outdated or no headers; drives the *Set up drivers* button's `enabledConstraint`), `leds`, `rebootefiactive` |
 | `setupDrivers` | admin | background job (Drivers page task dialog): `apt-get install` the `header_packages` (best effort) and the bundled `driver_packages` from `/usr/share/openmediavault-qnap/drivers`, stop qnapd, reload the modules (retry `skip_hw_check=true`), set `loadmodule`, `loadqm2` (cards found), `skiphwcheck` (if the retry worked) and `enable`, then `Config.applyChanges` |
 | `getFanSettings` | admin | the config plus `manualspeed`, `minspeed`, `maxspeed` in percent (Fan control page); `setFanSettings` takes percent and stores PWM 0-255 |
+| `getStatusGroups` | admin | Status page rows `{group, label, value, note, heading}`: per fan group a heading row (power, RPM, "Set by …"), then the sensors it follows (notes: "Also …", "Counts N °C cooler"); a "No fan" group; QM2 and storage rows; fan map warnings (8.0.23). `getOverview` groups its bars the same way; `getStatus` stays flat for the grid widget |
+| `getFanSensors` | admin | Fan sensors page rows `{id, label, now, fans, fanskey, offset, offsettext, state, missing}` from the saved map and qnapd's sensors; missing and new rows first |
+| `getFanChoices` | admin | `[{key, text}]`: each fan group, each combination (`pwm1+pwm7`), and `none` |
+| `setFanSensor` / `removeFanSensor` / `resetFanMap` | admin | change one sensor (copies the built-in map into the user map first), remove a missing one, or go back to the built-in map |
+| `exportFanMap` / `importFanMap` | admin | `{text}`: JSON with model, mainboard and backplane codes, fan groups and sensors (no serials); import checks the model (`othermodel` to override) and the fan groups |
 | `getTasks` | admin | `[{uuid, description}]`: "None" plus OMV's user-defined Scheduled Tasks (Buttons page) |
 | `set*Settings` | admin | stores a subset; `setButtonSettings` rejects tasks that no longer exist |
 

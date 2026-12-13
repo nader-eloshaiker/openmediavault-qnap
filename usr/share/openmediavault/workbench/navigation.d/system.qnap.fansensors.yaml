@@ -1,0 +1,8 @@
+version: "1.0"
+type: navigation-item
+data:
+  path: "system.qnap.fansensors"
+  text: _("Fan sensors")
+  position: 22
+  icon: "mdi:thermometer-lines"
+  url: "/system/qnap/fansensors"

@@ -21,6 +21,9 @@ no command line needed:
 - ✅ **Quiet, automatic fan control** like QTS Smart Fan (Quiet, Normal,
   Performance or your own curve), based on CPU, system, hard disk and
   SSD temperatures.
+- ✅ **Fan sensor map**: see and change which sensors each fan follows.
+  Built-in maps per model, your own changes, and copy and paste to share
+  a map.
 - ✅ **Working LEDs**: status light, disk bay lights, locate a disk, front
   panel brightness.
 - ✅ **Buttons and beeps**: USB Copy and Reset buttons, QTS-style beeps.
