@@ -258,11 +258,13 @@ class TestDaemon(FakeSysfs):
     def test_component_sensor_counts_cooler(self):
         self.ts877()
         put(self.root, self.ec + "/temp7_input", "45000")
-        readings, rows = qnapd.collect(qnapd.Hardware(), qnapd.Settings({}))
-        # temp7 counts as 30 C for the curve and the critical limit, as a
-        # board sensor of its own ...
-        self.assertEqual(readings["system"], [31.0])
-        self.assertEqual(readings["board"], [30.0])
+        sensors, rows = qnapd.collect(qnapd.Hardware(), qnapd.Settings({}))
+        # temp7 counts as 30 C for the curve and the critical limit, and
+        # drives only the CPU fans (the built-in TS-877 map) ...
+        temp7 = [s for s in sensors if s["sensor"] == "temp7"][0]
+        self.assertEqual((temp7["counted"], temp7["fans"]), (30.0, ["pwm7"]))
+        self.assertEqual(qnapd.by_source(sensors, "pwm1")["system"], [31.0])
+        self.assertEqual(qnapd.by_source(sensors, "pwm7")["system"], [30.0])
         # ... and shows its real value.
         self.assertIn(45.0, [r["value"] for r in rows
                              if r["name"] == "temp7"])
@@ -272,8 +274,8 @@ class TestDaemon(FakeSysfs):
         self.assertEqual(limits["temp7"], 70)
         self.assertEqual(limits["temp6"], 55)
         put(self.root, "identity.json", json.dumps({"model": "TS-253D"}))
-        readings, _ = qnapd.collect(qnapd.Hardware(), qnapd.Settings({}))
-        self.assertIn(45.0, readings["system"])
+        sensors, _ = qnapd.collect(qnapd.Hardware(), qnapd.Settings({}))
+        self.assertIn(45.0, qnapd.by_source(sensors)["system"])
 
     def test_warm_component_sensor_leaves_idle_fans_low(self):
         """TS-877 temp7 idles at 45-53 C with the case air at 35-38 C: on
@@ -308,13 +310,99 @@ class TestDaemon(FakeSysfs):
         put(self.root, "block/sdb/queue/rotational", "0")
         disks = unittest.mock.Mock()
         disks.get.return_value = [("sda", "sda", 36.0), ("sdb", "sdb", 41.0)]
-        readings, rows = qnapd.collect(qnapd.Hardware(), qnapd.Settings({}),
-                                       disks)
+        sensors, rows = qnapd.collect(qnapd.Hardware(), qnapd.Settings({}),
+                                      disks)
+        readings = qnapd.by_source(sensors)
         self.assertEqual(readings["disk"], [36.0])
         self.assertIn(41.0, readings["nvme"])
+        self.assertEqual({s["name"]: s["sensor"] for s in sensors
+                          if s["name"] in ("sda", "sdb")},
+                         {"sda": "hdd", "sdb": "ssd"})
         limits = {r["name"]: (r["source"], r["limit"]) for r in rows
                   if r["name"] in ("sda", "sdb")}
         self.assertEqual(limits, {"sda": ("disk", 55), "sdb": ("nvme", 75)})
+
+    def test_fan_map_custom_overrides_builtin(self):
+        """A user's map moves temp7 to the system fans with no offset."""
+        self.ts877()
+        put(self.root, self.ec + "/temp6_input", "34000")
+        put(self.root, self.ec + "/temp7_input", "50000")
+        d = self.daemon(fanmode="normal", fanmapmode="custom",
+                        fanmap="temp7=pwm1:0")
+        status = d.step(now=0)
+        # 50 C on the shifted system range (35-50) asks for full speed.
+        self.assertEqual(int(get(self.root, self.ec + "/pwm1")), 255)
+        self.assertEqual(int(get(self.root, self.ec + "/pwm7")), 64)
+        groups = {g["id"]: g for g in status["fangroups"]}
+        self.assertEqual(groups["pwm1"]["now"]["sensor"], "temp7")
+        self.assertIsNone(groups["pwm7"]["now"])
+        entries = {e["sensor"]: e for e in status["fanmap"]["sensors"]}
+        self.assertEqual(entries["temp7"]["state"], "custom")
+        self.assertEqual(entries["temp7"]["builtin"],
+                         {"fans": ["pwm7"], "offset": 15})
+        # Sensors the user's map does not list follow the built-in map
+        # and are reported as new.
+        self.assertEqual(entries["cpu"]["state"], "new")
+        self.assertIn("Fan sensor map: new sensor cpu uses the built-in "
+                      "setting", status["fanmap"]["warnings"])
+
+    def test_fan_map_no_fan_is_shown_but_still_critical(self):
+        self.ts877()
+        fanmap = json.dumps({s: {"fans": ["pwm1", "pwm7"], "offset": 0}
+                             for s in ("cpu", "temp6", "temp16")})
+        fanmap = json.loads(fanmap)
+        fanmap["temp7"] = {"fans": [], "offset": 0}
+        put(self.root, self.ec + "/temp7_input", "50000")
+        d = self.daemon(fanmode="normal", fanmapmode="custom",
+                        fanmap=json.dumps(fanmap))
+        d.step(now=0)
+        # No fan: 50 C would ask for full speed on any group, but does not.
+        self.assertLess(int(get(self.root, self.ec + "/pwm1")), 255)
+        self.assertLess(int(get(self.root, self.ec + "/pwm7")), 255)
+        # Its critical limit still sends every fan to full speed.
+        put(self.root, self.ec + "/temp7_input", "56000")
+        d.step(now=10)
+        self.assertEqual(int(get(self.root, self.ec + "/pwm1")), 255)
+        self.assertEqual(int(get(self.root, self.ec + "/pwm7")), 255)
+
+    def test_fan_map_missing_sensor_kept_and_warned(self):
+        self.ts877()
+        fanmap = json.dumps({"temp9": {"fans": ["pwm1"], "offset": 0}})
+        d = self.daemon(fanmode="normal", fanmapmode="custom", fanmap=fanmap)
+        with self.assertLogs("qnapd", "WARNING") as logs:
+            status = d.step(now=0)
+        self.assertIn("Fan sensor map: sensor temp9 is missing",
+                      "\n".join(logs.output))
+        entries = {e["sensor"]: e for e in status["fanmap"]["sensors"]}
+        self.assertEqual(entries["temp9"]["state"], "missing")
+        self.assertIsNone(entries["temp9"]["value"])
+        # Logged once, not every cycle.
+        with self.assertNoLogs("qnapd", "WARNING"):
+            d.step(now=10)
+
+    def test_one_fan_model_maps_every_sensor_to_its_fan(self):
+        d = self.daemon(fanmode="normal")
+        status = d.step(now=0)
+        self.assertEqual([g["id"] for g in status["fangroups"]], ["pwm1"])
+        self.assertFalse(status["fanmap"]["known"])
+        self.assertTrue(all(e["fans"] == ["pwm1"]
+                            for e in status["fanmap"]["sensors"]))
+        self.assertEqual(status["fanmap"]["warnings"], [])
+
+    def test_parse_fanmap_drops_bad_entries(self):
+        parsed = qnapd.parse_fanmap(json.dumps({
+            "model": "TS-877",
+            "sensors": {"cpu": {"fans": ["pwm7"], "offset": 99},
+                        "temp6": {"fans": ["fan; rm"], "offset": 0},
+                        "temp7": "x"}}))
+        self.assertEqual(parsed, {"cpu": (("pwm7",), 30)})
+        self.assertEqual(qnapd.parse_fanmap("not json"), {})
+        # The stored setting (OMV reads JSON-like settings as objects).
+        self.assertEqual(
+            qnapd.parse_fanmap("cpu=pwm7:0;temp17=none:0;hdd=pwm1+pwm7:5;"
+                               "bad=fan1:0;temp7=pwm7:99"),
+            {"cpu": (("pwm7",), 0), "temp17": ((), 0),
+             "hdd": (("pwm1", "pwm7"), 5), "temp7": (("pwm7",), 30)})
 
     def test_lcd_only_on_models_that_have_one(self):
         self.ts877()

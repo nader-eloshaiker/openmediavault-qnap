@@ -9,7 +9,7 @@ Code: `FanCurve`, `Zone`, `Daemon.decide/apply/step`, `failsafe()` in
 | Zone | Fans | Inputs | Floor |
 |-|-|-|-|
 | chassis | every qnap8528 `pwmN` group | CPU, EC system temps, HDD (S.M.A.R.T.), SSDs (NVMe and SATA) | `MIN_PWM_CHASSIS` = 40 |
-| one per fan group, on `FAN_GROUPS` models (TS-877) instead of chassis | TS-877: `pwm7` CPU fans, `pwm1` system fans | CPU fans: CPU, disks, board sensors; system fans: EC system temps, disks, SSDs | `MIN_PWM_CHASSIS` |
+| one per fan group, when the NAS has more than one (TS-877) instead of chassis | TS-877: `pwm7` CPU fans, `pwm1` system fans | from the fan sensor map; TS-877 built-in: CPU fans: CPU, `temp7`, hard disks; system fans: other EC sensors, hard disks, SSDs | `MIN_PWM_CHASSIS` |
 | one per QM2 card | the card's `pwm1` | its slot sensors + NVMe SSDs behind its PCIe switch | `MIN_PWM_QM2` = 64 |
 
 - CPU: coretemp `Package id 0` (or k10temp `Tctl/Tdie`), **median over 60 s**
@@ -37,19 +37,51 @@ Code: `FanCurve`, `Zone`, `Daemon.decide/apply/step`, `failsafe()` in
   the hard disks sat at 35–37 °C. The disk source is hard disks only.
 - QM2 slot sensors use the NVMe range and critical limit.
 
-On `FAN_GROUPS` models each group runs the algorithm below on its own
-sources, but the critical check sees every source, so any critical
-temperature still sends every group to full speed. Status shows "Fan
-duty" (the highest group) plus one duty row per group. On
+On a NAS with more than one fan group (`pwmN`) each group runs the
+algorithm below on the sensors the fan sensor map gives it (8.0.23;
+before, `FAN_GROUPS` per model). The critical check sees every sensor, so
+any critical temperature still sends every group to full speed. Status
+shows "Fan duty" (the highest group) plus one duty row per group. On
 `SYSTEM_RANGE_OFFSET` models the presets' system range is shifted up
 (TS-877: +5 °C, as its EC system sensors idle at 34–36 °C); Custom ranges
-are used as entered. `EC_SENSOR_OFFSET` lists EC sensors that sit on a
-component rather than in the case air: they count that many degrees
-cooler for the system range and the system critical limit (TS-877
-`temp7`: 15 °C since 8.0.21, was 10 °C), while Status shows the real value.
-These board sensors form a source of their own (`board`, system range and
-limit) so that a model's fan groups can send them to the fans that cool
-them: on the TS-877 the CPU fans (8.0.22).
+are used as entered. A sensor's map offset makes it count that many
+degrees cooler for its range and its critical limit, while Status shows
+the real value (TS-877 `temp7`: 15 °C, since 8.0.21; it drives the CPU
+fans since 8.0.22).
+
+## Fan sensor map (8.0.23)
+
+Each sensor drives zero or more fan groups (`pwmN`) and has an offset
+(degrees it counts cooler). Sensor ids: `cpu`, each EC sensor by name
+(`temp7`), `hdd` (all hard disks), `ssd` (all SATA and NVMe SSDs). QM2
+cards keep their own fans and are not in the map.
+
+- **Built-in map** (`FAN_MAPS` in qnapd, per model): a model or sensor
+  that is not listed drives every fan group. So a one-fan model (TS-253D)
+  sends every sensor to its fan, and an unknown model with several groups
+  keeps the old behaviour (every source on every group). `"system"` in a
+  map is the default for EC sensors not named.
+- **User map**: `fanmapmode` = `custom`, `fanmap` = text
+  `sensor=fans:offset` joined by `;`, fans `pwm1+pwm7` or `none`, for
+  example `cpu=pwm7:0;temp7=pwm7:15;temp17=none:0` (OMV reads a setting
+  that looks like JSON as an object, so the setting is not JSON; the
+  export is). `none` is "No fan": the sensor is shown and still checked against its critical
+  limit (any critical reading sends every fan to full speed), but it
+  changes no fan speed. Offsets are 0–30.
+- **Drift**: sensors in the user map that the NAS no longer has stay in
+  the map as `missing`; sensors the map does not list follow the built-in
+  map as `new`. qnapd logs each change once and adds it to the fault
+  notification (email, if on). Sleeping disks still count as present
+  (from `/sys/block`, not from their readings).
+- **Edits** (`setFanSensor`, `removeFanSensor`, `importFanMap`) start
+  from the saved setting, so several edits before Apply add up. A save is
+  refused if a fan group would have no sensor of this NAS: that group
+  would run at full speed with a "no temperature sensors" fault.
+- **Status**: `qnapd status --json` has `fangroups` (per group: duty, its
+  fans, and `now`, the sensor with the highest demand; `null` when none
+  is above its range start) and `fanmap` (each sensor with its fans,
+  offset, state and built-in entry). Temperature rows carry `sensor`,
+  `fans` and `offset`.
 
 ## Algorithm (every `interval` s, default 10)
 

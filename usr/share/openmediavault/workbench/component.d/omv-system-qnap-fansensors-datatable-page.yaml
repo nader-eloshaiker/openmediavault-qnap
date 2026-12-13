@@ -1,0 +1,158 @@
+version: "1.0"
+type: component
+data:
+  name: omv-system-qnap-fansensors-datatable-page
+  type: datatablePage
+  config:
+    hasSearchField: false
+    selectionType: single
+    limit: 0
+    sorters: []
+    rowId: id
+    stateId: 91f2fab8-5d29-4d9e-a655-ce5baffe56f9
+    hints:
+      - type: info
+        text: _("Each sensor gives its temperature to the fans in the Fans column. A fan follows the sensor that asks for the most speed. To change a sensor, select it and click Edit. Then click Apply. At its critical limit, a sensor sends all fans to full speed, also when it has no fan.")
+      - type: info
+        dismissible: true
+        stateId: 446bc20b-36ac-4f2a-b793-6b1fa1069c11
+        text: _("Missing or New in the Setting column means that the hardware changed after you saved your map. Remove a missing sensor. Edit a new sensor to keep its setting. Did you find a better map for your NAS model? Click Copy map and send the text to us in a GitHub issue (Fan sensor map). Then other owners of your model get it too.")
+    store:
+      proxy:
+        service: Qnap
+        get:
+          method: getFanSensors
+    columns:
+      - name: _("Sensor")
+        prop: label
+        sortable: false
+        flexGrow: 2
+      - name: _("Now")
+        prop: now
+        sortable: false
+        flexGrow: 1
+      - name: _("Fans")
+        prop: fans
+        sortable: false
+        flexGrow: 2
+      - name: _("Counts cooler")
+        prop: offsettext
+        sortable: false
+        flexGrow: 1
+      - name: _("Setting")
+        prop: state
+        sortable: false
+        flexGrow: 2
+    actions:
+      - template: edit
+        execute:
+          type: formDialog
+          formDialog:
+            title: _("Edit sensor")
+            fields:
+              - type: hidden
+                name: id
+                value: "{{ _selected[0].id }}"
+              - type: textInput
+                name: label
+                label: _("Sensor")
+                readonly: true
+                submitValue: false
+                value: "{{ _selected[0].label }}"
+              - type: select
+                name: fans
+                label: _("Fans")
+                value: "{{ _selected[0].fanskey }}"
+                valueField: key
+                textField: text
+                store:
+                  proxy:
+                    service: Qnap
+                    get:
+                      method: getFanChoices
+                hint: _("The fans that follow this sensor. Select No fan to show the sensor only.")
+                validators:
+                  required: true
+              - type: numberInput
+                name: offset
+                label: _("Counts cooler (°C)")
+                value: "{{ _selected[0].offset }}"
+                hint: _("For a sensor on a hot part, such as a chip near a network card. The fans react to the temperature less this value. The Status page shows the real temperature. Use 0 for a sensor in the case air.")
+                validators:
+                  min: 0
+                  max: 30
+                  patternType: integer
+                  required: true
+            buttons:
+              submit:
+                text: _("Save")
+                execute:
+                  type: request
+                  request:
+                    service: Qnap
+                    method: setFanSensor
+      - type: iconButton
+        icon: mdi:delete-outline
+        tooltip: _("Remove a missing sensor from your map")
+        enabledConstraints:
+          minSelected: 1
+          maxSelected: 1
+          constraint:
+            - operator: truthy
+              arg0:
+                prop: missing
+        execute:
+          type: request
+          request:
+            service: Qnap
+            method: removeFanSensor
+            params:
+              id: "{{ _selected[0].id }}"
+      - type: iconButton
+        icon: mdi:content-copy
+        tooltip: _("Copy map")
+        execute:
+          type: request
+          request:
+            service: Qnap
+            method: exportFanMap
+            successCopyToClipboard: "{{ _response['text'] | safe }}"
+      - type: iconButton
+        icon: mdi:content-paste
+        tooltip: _("Paste map")
+        execute:
+          type: formDialog
+          formDialog:
+            title: _("Paste map")
+            fields:
+              - type: textarea
+                name: text
+                label: _("Fan sensor map")
+                rows: 12
+                hint: _("Paste the full text that Copy map gives. Then click Apply.")
+                validators:
+                  required: true
+              - type: checkbox
+                name: othermodel
+                label: _("Use a map from a different model")
+                value: false
+                hint: _("Select only if you know that the two models have the same fans and sensors.")
+            buttons:
+              submit:
+                text: _("Use this map")
+                execute:
+                  type: request
+                  request:
+                    service: Qnap
+                    method: importFanMap
+      - type: iconButton
+        icon: mdi:restore
+        tooltip: _("Use the built-in map")
+        confirmationDialogConfig:
+          template: confirmation
+          message: _("Your map is deleted and the built-in map for this model is used. Do you want to continue?")
+        execute:
+          type: request
+          request:
+            service: Qnap
+            method: resetFanMap

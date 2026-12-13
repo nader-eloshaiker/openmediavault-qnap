@@ -1,0 +1,7 @@
+version: "1.0"
+type: route
+data:
+  url: "/system/qnap/fansensors"
+  title: _("Fan sensors")
+  component: omv-system-qnap-fansensors-datatable-page
+  position: 22

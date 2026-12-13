@@ -8,21 +8,27 @@ data:
     hasSearchField: false
     selectionType: none
     limit: 0
-    stateId: db008a05-7011-44cc-9c3c-ae5c67193aa5
+    stateId: 51ce348b-41f9-440d-a844-afbb306a88ce
+    sorters: []
     store:
       proxy:
         service: Qnap
         get:
-          method: getStatus
+          method: getStatusGroups
     columns:
-      - name: _("What")
-        prop: kind
+      - name: _("Fans")
+        prop: group
+        sortable: false
         flexGrow: 1
       - name: _("Sensor")
         prop: label
-        flexGrow: 2
+        sortable: false
+        flexGrow: 1
       - name: _("Value")
         prop: value
+        sortable: false
         flexGrow: 1
-        cellTemplateName: template
-        cellTemplateConfig: "{{ value }} {{ unit }}"
+      - name: _("Note")
+        prop: note
+        sortable: false
+        flexGrow: 2

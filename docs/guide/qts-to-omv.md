@@ -534,10 +534,41 @@ plugin puts it to sleep after its spindown time.
   to add the QNAP widgets: a fans and temperatures table, a device
   summary and round gauges.
   ![Dashboard gauges](../images/dashboard-gauges.jpg)
-- **System > QNAP > Status** for the full list.
+- **System > QNAP > Status** for the full list. The list is in groups,
+  one for each set of fans. Each group shows the fan power, the fan speed
+  and the sensor that sets the speed now, then the sensors that the fans
+  follow.
 - **Diagnostics > Performance statistics > QNAP** for history graphs
   (by hour, day, week, month and year).
   ![Temperature graphs](../images/graphs-temperatures.jpg)
+
+### Change which sensors the fans follow
+
+Each fan follows some temperature sensors. The plugin has a built-in map
+for each model that we tested. On models with one set of fans, all
+sensors go to those fans. You can change the map:
+
+1. Go to **System > QNAP > Fan sensors**.
+2. Select a sensor and click **Edit**.
+3. In **Fans**, select the fans that must follow the sensor, or **No fan**.
+4. In **Counts cooler**, give a value only for a sensor on a hot part,
+   such as a chip near a network card. Use 0 for the other sensors.
+5. Click **Save**, then **Apply** in the yellow bar.
+
+Each fan set must keep one sensor or more. At its critical limit, each
+sensor sends all fans to full speed, also a sensor with no fan.
+
+If you add or remove hardware after you change the map, the **Setting**
+column shows **Missing** or **New**. You also get a warning in the log,
+and an email if email alerts are on. Remove a missing sensor. Edit a new
+sensor to keep its setting.
+
+To go back to the built-in map, click **Use the built-in map**.
+
+**Share your map.** Did you find a better map for your model? Click
+**Copy map** and send the text to us in a GitHub issue (the *Fan sensor
+map* form). Then it can become the built-in map for your model. To use a
+map from another owner, click **Paste map**.
 
 ### Get email alerts
 

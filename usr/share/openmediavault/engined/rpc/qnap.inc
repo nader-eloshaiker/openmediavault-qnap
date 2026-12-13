@@ -47,6 +47,14 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 		$this->registerMethod("getGauges");
 		$this->registerMethod("getSlots");
 		$this->registerMethod("locate");
+		$this->registerMethod("getStatusGroups");
+		$this->registerMethod("getFanSensors");
+		$this->registerMethod("getFanChoices");
+		$this->registerMethod("setFanSensor");
+		$this->registerMethod("removeFanSensor");
+		$this->registerMethod("resetFanMap");
+		$this->registerMethod("exportFanMap");
+		$this->registerMethod("importFanMap");
 	}
 
 	public function getSettings($params, $context)
@@ -341,38 +349,44 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 		$status = $this->qnapd(["status", "--json"]);
 		$rows = $this->friendlyRows($status['rows'] ?? [],
 			$status['slots'] ?? []);
-		$groups = count(array_filter($rows, function($r) {
-			return $r['type'] === "pwm" && $r['name'] !== "pwm" &&
-				substr($r['name'], -4) !== "-pwm";
-		}));
-		$duty = [];
-		$temps = [];
-		foreach ($rows as $row) {
-			$value = $row['value'] ?? null;
-			if ($row['type'] === "pwm") {
-				// With fan groups (TS-877) "Fan power" is just the highest.
-				if ($groups > 0 && $row['name'] === "pwm") {
-					continue;
+		$duty = function($kind, $label, $value) {
+			$known = is_numeric($value);
+			return ["kind" => $kind, "label" => $label,
+				"level" => $known ? max(0, min(100, (float)$value)) : 0,
+				"text" => $known ? sprintf("%d %%", $value) :
+					gettext("No reading"),
+				"warn" => 0];
+		};
+		// Each fan group with its power, then the sensors it follows.
+		return array_values(array_filter($this->groupRows($status, $rows,
+			function($group, $fanRows) use ($duty) {
+				return $group['duty'] === NULL && empty($group['fans']) ?
+					["kind" => $group['label'], "label" => "", "level" => 0,
+						"text" => "", "warn" => 0] :
+					$duty($group['label'], gettext("Fan power"),
+						$group['duty']);
+			},
+			function($row, $note) use ($duty) {
+				if ($row['type'] === "pwm") {
+					return $duty($row['kind'], $row['label'], $row['value']);
 				}
-				$known = is_numeric($value);
-				$duty[] = ["kind" => $row['kind'], "label" => $row['label'],
-					"level" => $known ? max(0, min(100, (float)$value)) : 0,
-					"text" => $known ? sprintf("%d %%", $value) :
-						gettext("No reading"),
-					"warn" => 0];
-			} else if ($row['type'] === "temperature") {
+				if ($row['type'] !== "temperature") {
+					return NULL;
+				}
+				$value = $row['value'] ?? null;
 				$limit = $row['limit'] ?? null;
-				if (!is_numeric($value) || !is_numeric($limit) || $limit <= 10) {
-					continue;
+				if (!is_numeric($value) || !is_numeric($limit) ||
+						$limit <= 10) {
+					return NULL;
 				}
-				$temps[] = ["kind" => $row['kind'], "label" => $row['label'],
+				return ["kind" => "", "label" => $row['label'],
 					"level" => max(0, min(100, round(100 * $value / $limit, 1))),
 					"text" => sprintf(gettext("%s °C, full speed at %d °C"),
 						round($value, 1), $limit),
 					"warn" => round(100 * ($limit - 10) / $limit, 1)];
-			}
-		}
-		return array_merge($duty, $temps);
+			}, FALSE), function($r) {
+				return isset($r['level']);
+			}));
 	}
 
 	/**
@@ -696,6 +710,514 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 		$tmp = $file . ".tmp";
 		file_put_contents($tmp, json_encode((object)$requests));
 		rename($tmp, $file);
+	}
+
+	/**
+	 * Fan sensor map. qnapd reports the sensors of the NAS, its fan groups
+	 * and the built-in map of each sensor (status "fanmap"); the user's
+	 * own map is the "fanmap" setting (JSON {sensor: {fans, offset}}),
+	 * used when "fanmapmode" is "custom". Edits start from the saved
+	 * setting, not from the running daemon, so several edits before Apply
+	 * add up.
+	 */
+	private function fanMapContext()
+	{
+		$status = $this->qnapd(["status", "--json"]);
+		$map = $status['fanmap'] ?? null;
+		$db = \OMV\Config\Database::getInstance();
+		$config = $db->getAssoc("conf.service.qnap");
+		$groups = [];
+		foreach ($map['groups'] ?? [] as $group) {
+			$groups[$group['id']] = $group['label'];
+		}
+		$present = [];
+		foreach ($map['sensors'] ?? [] as $entry) {
+			if (($entry['state'] ?? "") !== "missing") {
+				$present[$entry['sensor']] = $entry;
+			}
+		}
+		$custom = NULL;
+		if (($config['fanmapmode'] ?? "builtin") === "custom") {
+			$custom = $this->decodeFanMap($config['fanmap'] ?? "");
+		}
+		return ["status" => $status, "groups" => $groups,
+			"present" => $present, "custom" => $custom,
+			"model" => $map['model'] ?? NULL];
+	}
+
+	/**
+	 * The map the saved settings give: {sensor: {fans, offset}} for every
+	 * sensor of the NAS (built-in where the user's map does not list it)
+	 * and every sensor the user's map lists.
+	 */
+	private function effectiveFanMap(array $ctx)
+	{
+		$result = [];
+		foreach ($ctx['present'] as $id => $entry) {
+			$result[$id] = $entry['builtin'];
+		}
+		foreach ($ctx['custom'] ?? [] as $id => $entry) {
+			$result[$id] = ["fans" => array_values($entry['fans'] ?? []),
+				"offset" => (int)($entry['offset'] ?? 0)];
+		}
+		return $result;
+	}
+
+	private function fanSensorLabel($id, array $status)
+	{
+		if ($id === "cpu") {
+			return gettext("Processor");
+		}
+		if ($id === "hdd") {
+			return gettext("Hard drives");
+		}
+		if ($id === "ssd") {
+			return gettext("SSDs");
+		}
+		// EC sensors are "Case N" in the order of the Status page.
+		$n = 0;
+		foreach ($status['rows'] ?? [] as $row) {
+			if (($row['source'] ?? "") === "system") {
+				$n++;
+				if ($row['name'] === $id) {
+					return sprintf(gettext("Case %d (%s)"), $n, $id);
+				}
+			}
+		}
+		return sprintf(gettext("Sensor %s"), $id);
+	}
+
+	private function fanGroupsText(array $fans, array $groups)
+	{
+		if (empty($fans)) {
+			return gettext("No fan (critical limit only)");
+		}
+		$names = [];
+		foreach ($groups as $id => $label) {
+			if (in_array($id, $fans, TRUE)) {
+				$names[] = $label;
+			}
+		}
+		return implode(", ", $names);
+	}
+
+	private function fanGroupsKey(array $fans)
+	{
+		if (empty($fans)) {
+			return "none";
+		}
+		sort($fans, SORT_NATURAL);
+		return implode("+", $fans);
+	}
+
+	/**
+	 * Rows for the Fan sensors page: one per sensor, with its fans, its
+	 * offset and its state (built-in, changed, new or missing).
+	 */
+	public function getFanSensors($params, $context)
+	{
+		$this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
+		$ctx = $this->fanMapContext();
+		$map = $this->effectiveFanMap($ctx);
+		$rows = [];
+		foreach ($map as $id => $entry) {
+			$present = isset($ctx['present'][$id]);
+			$builtin = $present ? $ctx['present'][$id]['builtin'] : NULL;
+			if (!$present) {
+				$state = gettext("Missing: not on this NAS");
+				$order = 0;
+			} else if ($ctx['custom'] === NULL) {
+				$state = gettext("Built-in");
+				$order = 2;
+			} else if (!array_key_exists($id, $ctx['custom'])) {
+				$state = gettext("New: uses the built-in setting");
+				$order = 1;
+			} else if ($this->fanGroupsKey($entry['fans']) ===
+					$this->fanGroupsKey($builtin['fans']) &&
+					$entry['offset'] === $builtin['offset']) {
+				$state = gettext("Built-in");
+				$order = 2;
+			} else {
+				$state = gettext("Changed");
+				$order = 2;
+			}
+			$value = $present ? ($ctx['present'][$id]['value'] ?? NULL) : NULL;
+			$rows[] = [
+				"id" => $id,
+				"label" => $this->fanSensorLabel($id, $ctx['status']),
+				"now" => is_numeric($value) ? sprintf("%s °C", $value) :
+					($present ? gettext("No reading (asleep)") : "-"),
+				"fans" => $this->fanGroupsText($entry['fans'], $ctx['groups']),
+				"fanskey" => $this->fanGroupsKey($entry['fans']),
+				"offset" => $entry['offset'],
+				"offsettext" => $entry['offset'] > 0 ?
+					sprintf(gettext("%d °C cooler"), $entry['offset']) : "-",
+				"state" => $state,
+				"missing" => !$present,
+				"order" => $order,
+			];
+		}
+		// Warnings first, then in qnapd's sensor order.
+		usort($rows, function($a, $b) {
+			return $a['order'] <=> $b['order'];
+		});
+		return $rows;
+	}
+
+	/**
+	 * The choices for a sensor's fans: each fan group, each combination
+	 * of groups, and "No fan".
+	 */
+	public function getFanChoices($params, $context)
+	{
+		$this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
+		$ctx = $this->fanMapContext();
+		$ids = array_keys($ctx['groups']);
+		$result = [];
+		$count = count($ids);
+		for ($mask = 1; $mask < (1 << $count); $mask++) {
+			$fans = [];
+			for ($i = 0; $i < $count; $i++) {
+				if ($mask & (1 << $i)) {
+					$fans[] = $ids[$i];
+				}
+			}
+			$result[] = ["key" => $this->fanGroupsKey($fans),
+				"text" => $this->fanGroupsText($fans, $ctx['groups'])];
+		}
+		usort($result, function($a, $b) {
+			return substr_count($a['key'], "+") <=> substr_count($b['key'], "+") ?:
+				strcmp($a['text'], $b['text']);
+		});
+		$result[] = ["key" => "none",
+			"text" => $this->fanGroupsText([], $ctx['groups'])];
+		return $result;
+	}
+
+	/**
+	 * Save a map as the user's own map, after a check that every fan
+	 * group keeps at least one sensor of this NAS.
+	 */
+	private function saveFanMap(array $map, array $ctx)
+	{
+		foreach ($ctx['groups'] as $id => $label) {
+			$used = FALSE;
+			foreach ($map as $sensor => $entry) {
+				if (isset($ctx['present'][$sensor]) &&
+						in_array($id, $entry['fans'], TRUE)) {
+					$used = TRUE;
+					break;
+				}
+			}
+			if (!$used) {
+				throw new \OMV\Exception(sprintf(gettext(
+					"The %s must have one sensor or more. Give a sensor to the %s, then try again."),
+					$label, $label));
+			}
+		}
+		return $this->setSubset(["fanmapmode" => "custom",
+			"fanmap" => $this->encodeFanMap($map)]);
+	}
+
+	/**
+	 * The fanmap setting is text, "sensor=fans:offset" joined by ";"
+	 * (fans "pwm1+pwm7" or "none"): OMV reads a setting that looks like
+	 * JSON as an object, not as text.
+	 */
+	private function encodeFanMap(array $map)
+	{
+		ksort($map, SORT_NATURAL);
+		$items = [];
+		foreach ($map as $id => $entry) {
+			$items[] = sprintf("%s=%s:%d", $id,
+				$this->fanGroupsKey($entry['fans']), $entry['offset']);
+		}
+		return implode(";", $items);
+	}
+
+	private function decodeFanMap($text)
+	{
+		$map = [];
+		foreach (explode(";", (string)$text) as $item) {
+			if (preg_match('/^([a-z0-9]+)=(none|pwm\d+(\+pwm\d+)*):(\d{1,2})$/',
+					trim($item), $m)) {
+				$map[$m[1]] = ["fans" => $m[2] === "none" ? [] :
+					explode("+", $m[2]), "offset" => (int)$m[4]];
+			}
+		}
+		return $map;
+	}
+
+	private function parseFanGroups($key, array $ctx)
+	{
+		if ($key === "none") {
+			return [];
+		}
+		$fans = explode("+", $key);
+		foreach ($fans as $fan) {
+			if (!isset($ctx['groups'][$fan])) {
+				throw new \OMV\Exception(sprintf(gettext(
+					"This NAS has no fan group %s."), $fan));
+			}
+		}
+		return $fans;
+	}
+
+	public function setFanSensor($params, $context)
+	{
+		$this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
+		$this->validateMethodParams($params, "rpc.qnap.setfansensor");
+		$ctx = $this->fanMapContext();
+		$map = $this->effectiveFanMap($ctx);
+		if (!isset($map[$params['id']])) {
+			throw new \OMV\Exception(sprintf(gettext(
+				"This NAS has no sensor %s."), $params['id']));
+		}
+		// The form sends the offset as a number, or as text if unchanged.
+		if (!preg_match('/^\d{1,2}$/', (string)$params['offset']) ||
+				(int)$params['offset'] > 30) {
+			throw new \OMV\Exception(gettext(
+				"Counts cooler must be a whole number from 0 to 30."));
+		}
+		$map[$params['id']] = [
+			"fans" => $this->parseFanGroups($params['fans'], $ctx),
+			"offset" => (int)$params['offset']];
+		return $this->saveFanMap($map, $ctx);
+	}
+
+	/**
+	 * Remove a sensor that this NAS no longer has from the user's map.
+	 */
+	public function removeFanSensor($params, $context)
+	{
+		$this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
+		$this->validateMethodParams($params, "rpc.qnap.removefansensor");
+		$ctx = $this->fanMapContext();
+		if (isset($ctx['present'][$params['id']])) {
+			throw new \OMV\Exception(gettext(
+				"You can only remove a sensor that is missing. To stop a sensor from changing the fan speed, set its fans to 'No fan'."));
+		}
+		$map = $this->effectiveFanMap($ctx);
+		unset($map[$params['id']]);
+		return $this->saveFanMap($map, $ctx);
+	}
+
+	/**
+	 * Go back to the model's built-in map. The user's map is deleted.
+	 */
+	public function resetFanMap($params, $context)
+	{
+		$this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
+		return $this->setSubset(["fanmapmode" => "builtin", "fanmap" => ""]);
+	}
+
+	/**
+	 * The map as JSON text to share (GitHub issue, forum): the model, its
+	 * board, the fan groups and each sensor. No serial numbers.
+	 */
+	public function exportFanMap($params, $context)
+	{
+		$this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
+		$ctx = $this->fanMapContext();
+		$info = $this->qnapd(["info", "--json"]);
+		$sensors = [];
+		foreach ($this->effectiveFanMap($ctx) as $id => $entry) {
+			$sensors[$id] = ["fans" => $entry['fans'],
+				"offset" => $entry['offset']];
+		}
+		// JSON with one line per sensor, short enough to read in an issue.
+		$flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
+		$head = [
+			"plugin" => "openmediavault-qnap",
+			"model" => $ctx['model'],
+			"mainboard" => $info['mainboard_model'] ?? NULL,
+			"backplane" => $info['backplane_model'] ?? NULL,
+			"fans" => (object)$ctx['groups'],
+		];
+		$lines = [];
+		foreach ($head as $key => $value) {
+			$lines[] = sprintf('  %s: %s', json_encode($key),
+				json_encode($value, $flags));
+		}
+		$entries = [];
+		foreach ($sensors as $id => $entry) {
+			$entries[] = sprintf('    %s: %s', json_encode((string)$id),
+				json_encode($entry, $flags));
+		}
+		$lines[] = "  \"sensors\": {\n" . implode(",\n", $entries) . "\n  }";
+		return ["text" => "{\n" . implode(",\n", $lines) . "\n}"];
+	}
+
+	/**
+	 * Use a map from exportFanMap as the user's own map. Sensors this NAS
+	 * does not have stay in the map as "missing".
+	 */
+	public function importFanMap($params, $context)
+	{
+		$this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
+		$this->validateMethodParams($params, "rpc.qnap.importfanmap");
+		$ctx = $this->fanMapContext();
+		$data = json_decode($params['text'], TRUE);
+		if (!is_array($data)) {
+			// Text copied with an older page can have HTML entities.
+			$data = json_decode(html_entity_decode($params['text'],
+				ENT_QUOTES | ENT_HTML5, "UTF-8"), TRUE);
+		}
+		if (!is_array($data) || !is_array($data['sensors'] ?? NULL)) {
+			throw new \OMV\Exception(gettext(
+				"This text is not a fan sensor map. Paste the full text that 'Copy map' gives."));
+		}
+		$model = $data['model'] ?? NULL;
+		if ($model !== $ctx['model'] && !$params['othermodel']) {
+			throw new \OMV\Exception(sprintf(gettext(
+				"This map is for a %s. This NAS is a %s. To use the map, select 'Use a map from a different model'."),
+				$model ?? gettext("unknown model"),
+				$ctx['model'] ?? gettext("unknown model")));
+		}
+		$map = [];
+		foreach ($data['sensors'] as $id => $entry) {
+			if (!is_string($id) || !preg_match('/^[a-z0-9]+$/', $id) ||
+					!is_array($entry)) {
+				throw new \OMV\Exception(sprintf(gettext(
+					"The map has an incorrect sensor: %s."), (string)$id));
+			}
+			$fans = $entry['fans'] ?? [];
+			if (!is_array($fans)) {
+				throw new \OMV\Exception(sprintf(gettext(
+					"The map has incorrect fans for sensor %s."), $id));
+			}
+			$fans = array_values(array_filter($fans, "is_string"));
+			$this->parseFanGroups($this->fanGroupsKey($fans), $ctx);
+			$offset = (int)($entry['offset'] ?? 0);
+			$map[$id] = ["fans" => $fans,
+				"offset" => max(0, min(30, $offset))];
+		}
+		return $this->saveFanMap($map, $ctx);
+	}
+
+	/**
+	 * Status page rows grouped by fan group: a heading row per group (its
+	 * power, speed and the sensor that sets it now), then the sensors it
+	 * follows; then sensors with no fan; then the other rows.
+	 */
+	public function getStatusGroups($params, $context)
+	{
+		$this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
+		$status = $this->qnapd(["status", "--json"]);
+		$rows = $this->friendlyRows($status['rows'] ?? [],
+			$status['slots'] ?? []);
+		return $this->groupRows($status, $rows, function($group, $fanRows) {
+			$rpm = [];
+			foreach ($fanRows as $fan) {
+				if (is_numeric($fan['value'])) {
+					$rpm[] = (int)$fan['value'];
+				}
+			}
+			return [
+				"group" => $group['label'], "label" => "",
+				"value" => (is_numeric($group['duty']) ?
+					sprintf("%d %%", $group['duty']) : "-") .
+					(empty($rpm) ? "" : sprintf(", %s RPM",
+						implode(" / ", array_map("number_format", $rpm)))),
+				"note" => $group['nowtext'],
+			];
+		}, function($row, $note) {
+			return ["group" => "", "label" => $row['label'],
+				"value" => is_numeric($row['value']) ?
+					sprintf("%s %s", $row['value'], $row['unit']) :
+					(string)$row['value'],
+				"note" => $note];
+		});
+	}
+
+	/**
+	 * Group rows by fan group (see getStatusGroups). $head builds a
+	 * heading row from a group, $member a row from a temperature row and
+	 * its note. Rows of other kinds (storage, QM2) follow at the end.
+	 */
+	private function groupRows(array $status, array $rows, callable $head,
+		callable $member, $warnings = TRUE)
+	{
+		$groups = $status['fangroups'] ?? [];
+		$labels = [];
+		foreach ($groups as $group) {
+			$labels[$group['id']] = $group['label'];
+		}
+		$temps = array_values(array_filter($rows, function($r) {
+			return $r['type'] === "temperature" && isset($r['fans']);
+		}));
+		$byName = [];
+		foreach ($temps as $row) {
+			$byName[$row['name']] = $row;
+		}
+		$result = [];
+		foreach ($groups as $group) {
+			$now = $group['now'] ?? NULL;
+			if ($now && isset($byName[$now['name']])) {
+				$group['nowtext'] = sprintf(gettext("Set by %s at %s °C"),
+					$byName[$now['name']]['label'], $now['value']);
+			} else {
+				$group['nowtext'] = gettext("Lowest speed: no sensor is above its start temperature");
+			}
+			$fanRows = array_values(array_filter($rows, function($r) use ($group) {
+				return $r['type'] === "fan" && in_array($r['name'],
+					$group['fans'] ?? [], TRUE);
+			}));
+			$result[] = $head($group, $fanRows) + ["heading" => TRUE];
+			foreach ($temps as $row) {
+				if (!in_array($group['id'], $row['fans'], TRUE)) {
+					continue;
+				}
+				$notes = [];
+				$others = array_diff($row['fans'], [$group['id']]);
+				if (!empty($others)) {
+					$notes[] = sprintf(gettext("Also %s"), implode(", ",
+						array_map(function($id) use ($labels) {
+							return $labels[$id] ?? $id;
+						}, $others)));
+				}
+				if (($row['offset'] ?? 0) > 0) {
+					$notes[] = sprintf(gettext("Counts %d °C cooler"),
+						$row['offset']);
+				}
+				$entry = $member($row, implode("; ", $notes));
+				if ($entry !== NULL) {
+					$result[] = $entry + ["heading" => FALSE];
+				}
+			}
+		}
+		$orphans = array_filter($temps, function($r) {
+			return empty($r['fans']);
+		});
+		if (!empty($orphans)) {
+			$result[] = $head(["label" => gettext("No fan"), "duty" => NULL,
+				"fans" => [], "nowtext" => gettext("These sensors change no fan speed. At their critical limit, all fans go to full speed.")],
+				[]) + ["heading" => TRUE];
+			foreach ($orphans as $row) {
+				$entry = $member($row, "");
+				if ($entry !== NULL) {
+					$result[] = $entry + ["heading" => FALSE];
+				}
+			}
+		}
+		// QM2 cards (their own fans) and storage, as before.
+		foreach ($rows as $row) {
+			if ($row['type'] === "storage" || ($row['source'] ?? "") ===
+					"qm2") {
+				$entry = $member($row, "");
+				if ($entry !== NULL) {
+					$result[] = array_merge($entry, ["heading" => TRUE,
+						"group" => $row['kind']], $row['type'] === "storage" ?
+						["label" => ""] : []);
+				}
+			}
+		}
+		foreach ($warnings ? ($status['fanmap']['warnings'] ?? []) : [] as
+				$warning) {
+			$result[] = ["group" => gettext("Warning"), "label" => "",
+				"value" => $warning, "note" => "", "heading" => TRUE];
+		}
+		return $result;
 	}
 
 	private function setSubset($params)

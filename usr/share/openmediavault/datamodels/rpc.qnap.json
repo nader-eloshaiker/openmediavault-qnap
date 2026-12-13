@@ -66,6 +66,39 @@
 	},
 	{
 		"type": "rpc",
+		"id": "rpc.qnap.setfansensor",
+		"params": {
+			"type": "object",
+			"properties": {
+				"id": { "type": "string", "pattern": "^[a-z0-9]+$", "required": true },
+				"fans": { "type": "string", "pattern": "^(none|pwm[0-9]+(\\+pwm[0-9]+)*)$", "required": true },
+				"offset": { "type": ["integer", "string"], "required": true }
+			}
+		}
+	},
+	{
+		"type": "rpc",
+		"id": "rpc.qnap.removefansensor",
+		"params": {
+			"type": "object",
+			"properties": {
+				"id": { "type": "string", "pattern": "^[a-z0-9]+$", "required": true }
+			}
+		}
+	},
+	{
+		"type": "rpc",
+		"id": "rpc.qnap.importfanmap",
+		"params": {
+			"type": "object",
+			"properties": {
+				"text": { "type": "string", "maxLength": 20000, "required": true },
+				"othermodel": { "type": "boolean", "required": true }
+			}
+		}
+	},
+	{
+		"type": "rpc",
 		"id": "rpc.qnap.locate",
 		"params": {
 			"type": "object",
