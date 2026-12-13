@@ -153,7 +153,7 @@ models are not on the driver's list.
 ### Is it safe? What happens if something goes wrong?
 
 The plugin is designed to fail safe. If its service stops or crashes, the
-chassis fans go to **full speed**, so the NAS is loud but never too hot.
+case fans go to **full speed**, so the NAS is loud but never too hot.
 It also watches for a stopped fan and for temperatures that get too high,
 and emails you. It only uses the open source drivers and never runs
 QNAP's own programs.

@@ -52,8 +52,10 @@ def label(kind, name):
         return 'QM2' if index == 0 else 'QM2 #{}'.format(index + 1)
     if name == 'pwm':
         return 'Case fans'
-    if name.endswith('_fans'):  # Fan groups (FAN_GROUPS): cpu_fans ...
-        return {'cpu_fans': 'CPU fans'}.get(
+    if name.endswith('_fans'):  # Fan groups: cpu_fans, system_fans ...
+        # system_fans keeps its data name from before 8.0.26, when the
+        # TS-877 group was "System fans", so the graph keeps its history.
+        return {'cpu_fans': 'CPU fans', 'system_fans': 'Case fans'}.get(
             name, name.replace('_', ' ').capitalize())
     return 'Case {}'.format(name)
 
@@ -82,12 +84,18 @@ class Plugin(openmediavault.mkrrdgraph.IPlugin):
             args.append('--slope-mode')
             args.extend(['--lower-limit', '0'])
             args.extend(['--vertical-label', vlabel])
+            names = [os.path.basename(f)[len(kind) + 1:-len('.rrd')]
+                     for f in rrd_files]
+            # With fan groups, "pwm" is the highest group, not one group.
+            groups = any(n.endswith('_fans') for n in names)
             for index, rrd_file in enumerate(rrd_files):
-                name = os.path.basename(rrd_file)[len(kind) + 1:-len('.rrd')]
+                name = names[index]
+                text = 'Highest' if groups and name == 'pwm' else \
+                    label(kind, name)
                 color = COLORS[index % len(COLORS)]
                 args.append('DEF:v{}={}:value:AVERAGE'.format(index, rrd_file))
                 args.append('DEF:x{}={}:value:MAX'.format(index, rrd_file))
-                args.append('LINE1:v{}{}:"{:<12}"'.format(index, color, label(kind, name)))
+                args.append('LINE1:v{}{}:"{:<12}"'.format(index, color, text))
                 args.append('GPRINT:x{}:MAX:"%5.0lf {} Max"'.format(index, unit))
                 args.append('GPRINT:v{}:LAST:"%5.0lf {} Last\\l"'.format(index, unit))
             args.append('COMMENT:"{last_update}"'.format(**config))

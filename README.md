@@ -109,14 +109,14 @@ The story behind it, for QNAP owners thinking about leaving QTS:
 - Temperature sources: CPU (coretemp / k10temp), the embedded controller's
   system sensors, hard disks (S.M.A.R.T., sleeping disks are never woken)
   and SSDs (NVMe and SATA SSDs share one range, as they run warmer than
-  hard disks). USB disks are ignored, since the chassis fans can't cool
+  hard disks). USB disks are ignored, since the case fans can't cool
   them.
 - Hysteresis, CPU spike smoothing, critical-temperature override,
   fan-failure detection and PWM read-back checks.
 - Fail safe: if the daemon stops, crashes or hangs (a systemd watchdog
-  catches a stuck disk check), the chassis fans go to full speed.
+  catches a stuck disk check), the case fans go to full speed.
 - Models with more than one fan group get a curve per group. On the
-  TS-877 the CPU fans follow the processor and the system fans follow
+  TS-877 the CPU fans follow the processor and the case fans follow
   the case sensors, with the disks driving both.
 - QM2 expansion cards: each card's fan follows its own M.2 slot and NVMe
   temperatures, or can be left to the card.
@@ -265,7 +265,7 @@ enable fan control on the **Fan control** page.
 
 ### Fail safe
 
-When the service stops or crashes, the chassis fans go to **full speed**:
+When the service stops or crashes, the case fans go to **full speed**:
 qnap8528 has no way to hand the fan back to the EC's automatic mode. QM2 card
 fans go back to the card's own controller on a clean stop (full speed after
 a crash), and you can leave them to the card permanently by unticking

@@ -9,7 +9,7 @@ Code: `FanCurve`, `Zone`, `Daemon.decide/apply/step`, `failsafe()` in
 | Zone | Fans | Inputs | Floor |
 |-|-|-|-|
 | chassis | every qnap8528 `pwmN` group | CPU, EC system temps, HDD (S.M.A.R.T.), SSDs (NVMe and SATA) | `MIN_PWM_CHASSIS` = 40 |
-| one per fan group, when the NAS has more than one (TS-877) instead of chassis | TS-877: `pwm7` CPU fans, `pwm1` system fans | from the fan sensor map; TS-877 built-in: CPU fans: CPU, `temp7`, M.2 slots; system fans: other EC sensors, drive bays, SSD bays | `MIN_PWM_CHASSIS` |
+| one per fan group, when the NAS has more than one (TS-877) instead of chassis | TS-877: `pwm7` CPU fans, `pwm1` case fans | from the fan sensor map; TS-877 built-in: CPU fans: CPU, `temp7`, M.2 slots; case fans: other EC sensors, disk bays, SSD bays | `MIN_PWM_CHASSIS` |
 | one per QM2 card | the card's `pwm1` | its slot sensors + NVMe SSDs behind its PCIe switch | `MIN_PWM_QM2` = 64 |
 
 - CPU: coretemp `Package id 0` (or k10temp `Tctl/Tdie`), **median over 60 s**
