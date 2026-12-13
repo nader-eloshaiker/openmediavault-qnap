@@ -1058,6 +1058,11 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 		$this->validateMethodParams($params, "rpc.qnap.importfanmap");
 		$ctx = $this->fanMapContext();
 		$data = json_decode($params['text'], TRUE);
+		if (!is_array($data)) {
+			// Text copied with an older page can have HTML entities.
+			$data = json_decode(html_entity_decode($params['text'],
+				ENT_QUOTES | ENT_HTML5, "UTF-8"), TRUE);
+		}
 		if (!is_array($data) || !is_array($data['sensors'] ?? NULL)) {
 			throw new \OMV\Exception(gettext(
 				"This text is not a fan sensor map. Paste the full text that 'Copy map' gives."));

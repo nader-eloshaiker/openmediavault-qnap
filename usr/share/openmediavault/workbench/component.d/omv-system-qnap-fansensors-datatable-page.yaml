@@ -116,8 +116,7 @@ data:
           request:
             service: Qnap
             method: exportFanMap
-            successNotification: _("The fan sensor map is on your clipboard.")
-            successCopyToClipboard: "{{ _response['text'] }}"
+            successCopyToClipboard: "{{ _response['text'] | safe }}"
       - type: iconButton
         icon: mdi:content-paste
         tooltip: _("Paste map")
