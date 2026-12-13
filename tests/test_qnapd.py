@@ -259,19 +259,49 @@ class TestDaemon(FakeSysfs):
         self.ts877()
         put(self.root, self.ec + "/temp7_input", "45000")
         readings, rows = qnapd.collect(qnapd.Hardware(), qnapd.Settings({}))
-        # temp7 counts as 35 C for the curve and the critical limit ...
-        self.assertEqual(sorted(readings["system"]), [31.0, 35.0])
+        # temp7 counts as 30 C for the curve and the critical limit ...
+        self.assertEqual(sorted(readings["system"]), [30.0, 31.0])
         # ... and shows its real value.
         self.assertIn(45.0, [r["value"] for r in rows
                              if r["name"] == "temp7"])
         # Its full-speed point, in real degrees, for the Overview bars.
         limits = {r["name"]: r["limit"] for r in rows
                   if r["source"] == "system"}
-        self.assertEqual(limits["temp7"], 65)
+        self.assertEqual(limits["temp7"], 70)
         self.assertEqual(limits["temp6"], 55)
         put(self.root, "identity.json", json.dumps({"model": "TS-253D"}))
         readings, _ = qnapd.collect(qnapd.Hardware(), qnapd.Settings({}))
         self.assertIn(45.0, readings["system"])
+
+    def test_warm_component_sensor_leaves_idle_fans_low(self):
+        """TS-877 temp7 idles at 45-53 C with the case air at 35-38 C: on
+        Normal it must not hold the system fans above their floor."""
+        self.ts877()
+        put(self.root, self.ec + "/temp6_input", "34000")
+        put(self.root, self.ec + "/temp7_input", "50000")
+        d = self.daemon(fanmode="normal")
+        d.step(now=0)
+        self.assertEqual(int(get(self.root, self.ec + "/pwm1")), 64)
+        # Under a long copy it still raises them.
+        put(self.root, self.ec + "/temp7_input", "56000")
+        d.step(now=10)
+        self.assertGreater(int(get(self.root, self.ec + "/pwm1")), 64)
+
+    def test_sata_ssds_use_the_ssd_range(self):
+        """SATA SSDs run warmer than hard disks: they count as SSDs (the
+        NVMe range and limit), so the hard disk range sees only hard
+        disks."""
+        put(self.root, "block/sda/queue/rotational", "1")
+        put(self.root, "block/sdb/queue/rotational", "0")
+        disks = unittest.mock.Mock()
+        disks.get.return_value = [("sda", "sda", 36.0), ("sdb", "sdb", 41.0)]
+        readings, rows = qnapd.collect(qnapd.Hardware(), qnapd.Settings({}),
+                                       disks)
+        self.assertEqual(readings["disk"], [36.0])
+        self.assertIn(41.0, readings["nvme"])
+        limits = {r["name"]: (r["source"], r["limit"]) for r in rows
+                  if r["name"] in ("sda", "sdb")}
+        self.assertEqual(limits, {"sda": ("disk", 55), "sdb": ("nvme", 75)})
 
     def test_lcd_only_on_models_that_have_one(self):
         self.ts877()

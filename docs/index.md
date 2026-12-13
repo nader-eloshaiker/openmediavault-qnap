@@ -34,7 +34,7 @@ the way it did under QTS. No command line needed.
 
 - ✅ **Quiet fans that react to heat.** Smart Fan presets like QTS (Quiet,
   Normal, Performance), your own curve, or a fixed speed. The fans follow
-  the CPU, the system sensors, your hard disks and NVMe SSDs.
+  the CPU, the system sensors, your hard disks and SSDs.
 - ✅ **Disks can still sleep.** The plugin never wakes a sleeping disk to
   read its temperature.
 - ✅ **Lights that mean something.** The status light turns red or blinks

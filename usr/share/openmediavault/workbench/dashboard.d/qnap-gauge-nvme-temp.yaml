@@ -5,8 +5,8 @@ data:
   permissions:
     role:
       - admin
-  title: _("QNAP NVMe temperature")
-  description: _("Hottest NVMe SSD temperature.")
+  title: _("QNAP SSD temperature")
+  description: _("Hottest SSD temperature (NVMe or SATA).")
   type: chart
   reloadPeriod: 10000
   chart:
@@ -22,6 +22,6 @@ data:
       formatter: template
       formatterConfig: "{% if value == value %}{{ value | tofixed(0) }} °C{% else %}No reading{% endif %}"
     dataConfig:
-      - label: _("NVMe")
+      - label: _("SSD")
         prop: nvme
         backgroundColor: "#4cd964"
