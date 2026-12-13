@@ -9,7 +9,7 @@ Code: `FanCurve`, `Zone`, `Daemon.decide/apply/step`, `failsafe()` in
 | Zone | Fans | Inputs | Floor |
 |-|-|-|-|
 | chassis | every qnap8528 `pwmN` group | CPU, EC system temps, HDD (S.M.A.R.T.), SSDs (NVMe and SATA) | `MIN_PWM_CHASSIS` = 40 |
-| one per fan group, on `FAN_GROUPS` models (TS-877) instead of chassis | TS-877: `pwm7` CPU fans, `pwm1` system fans | CPU fans: CPU, disks; system fans: EC system temps, disks, SSDs | `MIN_PWM_CHASSIS` |
+| one per fan group, on `FAN_GROUPS` models (TS-877) instead of chassis | TS-877: `pwm7` CPU fans, `pwm1` system fans | CPU fans: CPU, disks, board sensors; system fans: EC system temps, disks, SSDs | `MIN_PWM_CHASSIS` |
 | one per QM2 card | the card's `pwm1` | its slot sensors + NVMe SSDs behind its PCIe switch | `MIN_PWM_QM2` = 64 |
 
 - CPU: coretemp `Package id 0` (or k10temp `Tctl/Tdie`), **median over 60 s**
@@ -47,6 +47,9 @@ are used as entered. `EC_SENSOR_OFFSET` lists EC sensors that sit on a
 component rather than in the case air: they count that many degrees
 cooler for the system range and the system critical limit (TS-877
 `temp7`: 15 °C since 8.0.21, was 10 °C), while Status shows the real value.
+These board sensors form a source of their own (`board`, system range and
+limit) so that a model's fan groups can send them to the fans that cool
+them: on the TS-877 the CPU fans (8.0.22).
 
 ## Algorithm (every `interval` s, default 10)
 

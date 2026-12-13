@@ -1,3 +1,13 @@
+openmediavault-qnap (8.0.22) stable; urgency=low
+
+  * TS-877: the warm board sensor (EC temp7) now drives the CPU fans, not
+    the system fans. It sits in the board compartment next to the PCIe
+    cards, which the CPU fans cool: with only those fans faster it fell
+    11 C in 6 minutes, while the system fans barely moved it. The system
+    fans now follow only the case air and the drives they cool.
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Sun, 13 Dec 2026 18:52:05 +1100
+
 openmediavault-qnap (8.0.21) stable; urgency=low
 
   * Quieter fans on the TS-877. A board sensor that runs warm on its own

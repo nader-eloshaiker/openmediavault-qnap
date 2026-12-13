@@ -259,8 +259,10 @@ class TestDaemon(FakeSysfs):
         self.ts877()
         put(self.root, self.ec + "/temp7_input", "45000")
         readings, rows = qnapd.collect(qnapd.Hardware(), qnapd.Settings({}))
-        # temp7 counts as 30 C for the curve and the critical limit ...
-        self.assertEqual(sorted(readings["system"]), [30.0, 31.0])
+        # temp7 counts as 30 C for the curve and the critical limit, as a
+        # board sensor of its own ...
+        self.assertEqual(readings["system"], [31.0])
+        self.assertEqual(readings["board"], [30.0])
         # ... and shows its real value.
         self.assertIn(45.0, [r["value"] for r in rows
                              if r["name"] == "temp7"])
@@ -275,17 +277,28 @@ class TestDaemon(FakeSysfs):
 
     def test_warm_component_sensor_leaves_idle_fans_low(self):
         """TS-877 temp7 idles at 45-53 C with the case air at 35-38 C: on
-        Normal it must not hold the system fans above their floor."""
+        Normal it must not raise the fans above their floor."""
         self.ts877()
         put(self.root, self.ec + "/temp6_input", "34000")
         put(self.root, self.ec + "/temp7_input", "50000")
         d = self.daemon(fanmode="normal")
         d.step(now=0)
         self.assertEqual(int(get(self.root, self.ec + "/pwm1")), 64)
-        # Under a long copy it still raises them.
+        self.assertEqual(int(get(self.root, self.ec + "/pwm7")), 64)
+        # Warmer (the 10GbE card busy): the CPU fans, which cool the board
+        # compartment, speed up; the system fans stay low.
         put(self.root, self.ec + "/temp7_input", "56000")
         d.step(now=10)
-        self.assertGreater(int(get(self.root, self.ec + "/pwm1")), 64)
+        self.assertGreater(int(get(self.root, self.ec + "/pwm7")), 64)
+        self.assertEqual(int(get(self.root, self.ec + "/pwm1")), 64)
+
+    def test_board_sensor_critical_still_sends_all_fans_full(self):
+        self.ts877()
+        put(self.root, self.ec + "/temp7_input", "71000")  # 56 C counted
+        d = self.daemon(fanmode="normal")
+        d.step(now=0)
+        self.assertEqual(int(get(self.root, self.ec + "/pwm1")), 255)
+        self.assertEqual(int(get(self.root, self.ec + "/pwm7")), 255)
 
     def test_sata_ssds_use_the_ssd_range(self):
         """SATA SSDs run warmer than hard disks: they count as SSDs (the
