@@ -139,8 +139,10 @@ FAN_GROUP_LABELS = {
 }
 # Built-in fan sensor maps, measured on the box: {model: {sensor: (fan
 # groups, offset)}}. A sensor is "cpu", an EC sensor name ("temp7"),
-# "system" (every EC sensor not named), "hdd" (all hard disks) or "ssd"
-# (all SATA and NVMe SSDs). The offset is the degrees a sensor counts
+# "system" (every EC sensor not named), or a drive place: "hdd" (the drive
+# bays), "ssd" (2.5" SSD bays) or "m2" (M.2 slots and NVMe drives). Drives
+# map by place, not by type, as the airflow depends on where a drive sits;
+# the type still sets the range (SSDs use the NVMe range). The offset is the degrees a sensor counts
 # cooler, for sensors that sit on a component rather than in the case air;
 # the Status page shows the real value. A model, or a sensor, that is not
 # listed drives every fan group. Users can override any of it (fanmap).
@@ -150,20 +152,22 @@ FAN_GROUP_LABELS = {
 # beside the PCIe cards: with only fan7/8 at 60 % it fell from 50 to 39 C
 # in 6 minutes, while the system fans at 75 % had barely moved it
 # (2026-12-13). It idles at 45-53 C with the case air at 35-38 C, so it
-# counts 15 C cooler. Disks drive both groups until it is measured which
-# group cools the bays.
+# counts 15 C cooler. The owner's airflow layout (2026-12-13): the system
+# fans cool the 3.5" bays and the 2.5" SSD bays, the CPU fans the M.2 SATA
+# slots on the board.
 FAN_MAPS = {
     "TS-877": {
         "cpu": (("pwm7",), 0),
         "temp7": (("pwm7",), 15),
         "system": (("pwm1",), 0),
-        "hdd": (("pwm1", "pwm7"), 0),
+        "hdd": (("pwm1",), 0),
         "ssd": (("pwm1",), 0),
+        "m2": (("pwm7",), 0),
     },
 }
-# Map sensor ids for the sources (anything else is an EC sensor).
-SENSOR_SOURCE = {"cpu": "cpu", "hdd": "disk", "ssd": "nvme"}
-SOURCE_SENSOR = {"cpu": "cpu", "disk": "hdd", "nvme": "ssd"}
+# Drive place sensor ids, from the bay LED kinds (BAY_PORTS names).
+DRIVE_SENSORS = ("hdd", "ssd", "m2")
+LED_PLACE = {"hdd": "hdd", "ssd": "ssd", "m2ssd": "m2"}
 # Largest offset a map may give a sensor.
 MAX_SENSOR_OFFSET = 30
 # Added to the presets' system range (not to Custom) on models whose EC
@@ -369,13 +373,32 @@ class FanMap:
 
 
 def sensor_source(sensor):
-    """The source (range and limit) a fan map sensor id belongs to."""
-    return SENSOR_SOURCE.get(sensor, "system")
+    """What a fan map sensor id is: "cpu", "drive" (a drive place; its
+    drives take the disk or the NVMe range by type) or "system"."""
+    if sensor == "cpu":
+        return "cpu"
+    return "drive" if sensor in DRIVE_SENSORS else "system"
+
+
+def drive_places(model):
+    """{sdX: drive place ("hdd", "ssd", "m2")} for disks in a known slot
+    (BAY_PORTS). Other SATA disks count as "hdd" (a drive bay)."""
+    result = {}
+    ports = BAY_PORTS.get(model)
+    if not ports:
+        return result
+    disks = DiskLeds.disks_by_port()
+    for name, port in ports.items():
+        kind = re.sub(r"\d+$", "", name)
+        if port in disks and kind in LED_PLACE:
+            result[disks[port]] = LED_PLACE[kind]
+    return result
 
 
 def sensor_order(sensor):
-    """Sort key: the CPU, EC sensors by number, hard disks, SSDs."""
-    rank = {"cpu": 0, "hdd": 2, "ssd": 3}.get(sensor, 1)
+    """Sort key: the CPU, EC sensors by number, drive bays, SSD bays,
+    M.2 slots."""
+    rank = {"cpu": 0, "hdd": 2, "ssd": 3, "m2": 4}.get(sensor, 1)
     digits = re.sub(r"\D", "", sensor)
     return rank, int(digits) if digits else 0, sensor
 
@@ -2318,16 +2341,19 @@ def group_ids(hw):
     return [os.path.basename(p) for p in hw.pwm_paths()]
 
 
-def collect(hw, settings, disks=None, now=None, fanmap=None):
+def collect(hw, settings, disks=None, now=None, fanmap=None, places=None):
     """Return ([sensor], [rows]) for every temperature sensor. A sensor is
     {sensor, source, name, value, counted, fans, offset, state}: its fan
     map id, its source (range and limit), its row name, the reading, the
     reading less its map offset (what the curve and the critical limit
-    see), and its map entry. Rows carry sensor, fans and offset too."""
+    see), and its map entry. Rows carry sensor, fans and offset too.
+    places: {sdX: drive place} (drive_places)."""
     now = time.monotonic() if now is None else now
     if fanmap is None:
         fanmap = FanMap(hw.model(), group_ids(hw), settings.fanmapmode,
                         settings.fanmap)
+    if places is None:
+        places = drive_places(hw.model())
     drives = disks.get(now) if disks else []
     # SATA SSDs follow the SSD (NVMe) range and limit: they run warmer than
     # hard disks and are fine there, so on the hard disk range a warm M.2
@@ -2341,7 +2367,14 @@ def collect(hw, settings, disks=None, now=None, fanmap=None):
     sensors, rows = [], []
     for src in SOURCES:
         for name, label, value in found[src]:
-            sensor = SOURCE_SENSOR.get(src, name)
+            if src == "cpu":
+                sensor = "cpu"
+            elif src == "system":
+                sensor = name
+            elif name.startswith("nvme"):
+                sensor = "m2"
+            else:
+                sensor = places.get(name, "hdd")
             fans, offset, state = fanmap.entry(sensor)
             sensors.append({"sensor": sensor, "source": src, "name": name,
                             "value": value, "counted": value - offset,
@@ -2364,11 +2397,11 @@ def by_source(sensors, group=None):
     return result
 
 
-def present_sensors(sensors):
+def present_sensors(sensors, places=None):
     """Fan map ids of the sensors this NAS has, sleeping disks included."""
     present = {s["sensor"] for s in sensors}
     for dev in DiskTemps.devices():
-        present.add("ssd" if is_ssd(dev) else "hdd")
+        present.add((places or {}).get(dev, "hdd"))
     return present
 
 
@@ -2611,8 +2644,9 @@ class Daemon:
 
     def step(self, now=None):
         now = time.monotonic() if now is None else now
+        places = drive_places(self.fanmap.model)
         sensors, rows = collect(self.hw, self.settings, self.disks, now,
-                                self.fanmap)
+                                self.fanmap, places)
         raw = by_source(sensors)
         cpu = self.smooth_cpu(raw, now).get("cpu")
         if self.groups:
@@ -2624,7 +2658,7 @@ class Daemon:
             faults += self.apply(self.chassis, pwm, reason, self.hw.set_pwm,
                                  now, self.hw.read_pwm())
             faults += self.check_fans(self.hw.fans(), self.chassis.pwm)
-        present = present_sensors(sensors)
+        present = present_sensors(sensors, places)
         map_warnings = self.check_map(present)
 
         cards = []

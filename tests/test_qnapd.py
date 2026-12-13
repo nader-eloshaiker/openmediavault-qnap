@@ -317,10 +317,40 @@ class TestDaemon(FakeSysfs):
         self.assertIn(41.0, readings["nvme"])
         self.assertEqual({s["name"]: s["sensor"] for s in sensors
                           if s["name"] in ("sda", "sdb")},
-                         {"sda": "hdd", "sdb": "ssd"})
+                         {"sda": "hdd", "sdb": "hdd"})
         limits = {r["name"]: (r["source"], r["limit"]) for r in rows
                   if r["name"] in ("sda", "sdb")}
         self.assertEqual(limits, {"sda": ("disk", 55), "sdb": ("nvme", 75)})
+
+    def test_drives_map_by_place_and_range_by_type(self):
+        """On the TS-877 the system fans cool the 3.5" and 2.5" bays and the
+        CPU fans the M.2 slots. The place picks the fans; the drive type
+        still picks the range (an SSD in a 3.5" bay keeps the SSD range)."""
+        self.ts877()
+        for dev, rot in (("sda", "1"), ("sdb", "0"), ("sdc", "0"),
+                         ("sdd", "0")):
+            put(self.root, "block/%s/queue/rotational" % dev, rot)
+        disks = unittest.mock.Mock()
+        disks.get.return_value = [("sda", "sda", 36.0), ("sdb", "sdb", 37.0),
+                                  ("sdc", "sdc", 38.0), ("sdd", "sdd", 39.0)]
+        ports = {("0000:00:03.4", 2): "sda", ("0000:00:03.4", 1): "sdb",
+                 ("0000:00:03.3", 2): "sdc", ("0000:00:01.3", 5): "sdd"}
+        with unittest.mock.patch.object(qnapd.DiskLeds, "disks_by_port",
+                                        return_value=ports):
+            places = qnapd.drive_places("TS-877")
+            sensors, _ = qnapd.collect(qnapd.Hardware(), qnapd.Settings({}),
+                                       disks)
+        self.assertEqual(places, {"sda": "hdd", "sdb": "hdd", "sdc": "ssd",
+                                  "sdd": "m2"})
+        got = {s["name"]: (s["sensor"], s["source"], s["fans"])
+               for s in sensors if s["name"].startswith("sd")}
+        self.assertEqual(got, {
+            "sda": ("hdd", "disk", ["pwm1"]),
+            "sdb": ("hdd", "nvme", ["pwm1"]),
+            "sdc": ("ssd", "nvme", ["pwm1"]),
+            "sdd": ("m2", "nvme", ["pwm7"]),
+        })
+        self.assertEqual(qnapd.drive_places("TS-253D"), {})
 
     def test_fan_map_custom_overrides_builtin(self):
         """A user's map moves temp7 to the system fans with no offset."""

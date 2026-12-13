@@ -9,7 +9,7 @@ Code: `FanCurve`, `Zone`, `Daemon.decide/apply/step`, `failsafe()` in
 | Zone | Fans | Inputs | Floor |
 |-|-|-|-|
 | chassis | every qnap8528 `pwmN` group | CPU, EC system temps, HDD (S.M.A.R.T.), SSDs (NVMe and SATA) | `MIN_PWM_CHASSIS` = 40 |
-| one per fan group, when the NAS has more than one (TS-877) instead of chassis | TS-877: `pwm7` CPU fans, `pwm1` system fans | from the fan sensor map; TS-877 built-in: CPU fans: CPU, `temp7`, hard disks; system fans: other EC sensors, hard disks, SSDs | `MIN_PWM_CHASSIS` |
+| one per fan group, when the NAS has more than one (TS-877) instead of chassis | TS-877: `pwm7` CPU fans, `pwm1` system fans | from the fan sensor map; TS-877 built-in: CPU fans: CPU, `temp7`, M.2 slots; system fans: other EC sensors, drive bays, SSD bays | `MIN_PWM_CHASSIS` |
 | one per QM2 card | the card's `pwm1` | its slot sensors + NVMe SSDs behind its PCIe switch | `MIN_PWM_QM2` = 64 |
 
 - CPU: coretemp `Package id 0` (or k10temp `Tctl/Tdie`), **median over 60 s**
@@ -53,8 +53,13 @@ fans since 8.0.22).
 
 Each sensor drives zero or more fan groups (`pwmN`) and has an offset
 (degrees it counts cooler). Sensor ids: `cpu`, each EC sensor by name
-(`temp7`), `hdd` (all hard disks), `ssd` (all SATA and NVMe SSDs). QM2
-cards keep their own fans and are not in the map.
+(`temp7`), and the drive places (8.0.24): `hdd` (drive bays), `ssd`
+(2.5" SSD bays), `m2` (M.2 slots and NVMe drives). Drives map by place,
+not by type, because the place sets which fans cool a drive; the type
+still sets the range (an SSD uses the NVMe range in any slot). The place
+comes from `BAY_PORTS`; a disk in no known slot counts as `hdd`. In
+8.0.23 `hdd` and `ssd` meant hard disks and SSDs; a user map from then
+shows `m2` as new. QM2 cards keep their own fans and are not in the map.
 
 - **Built-in map** (`FAN_MAPS` in qnapd, per model): a model or sensor
   that is not listed drives every fan group. So a one-fan model (TS-253D)
