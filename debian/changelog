@@ -1,3 +1,16 @@
+openmediavault-qnap (8.0.24) stable; urgency=low
+
+  * The fan sensor map now sorts drives by the place they are in, not by
+    type: Drive bays, SSD bays (2.5-inch) and M.2 slots. The place sets
+    which fans cool a drive. The type still sets the temperature range.
+  * TS-877: the drive bays and the SSD bays go to the system fans, and
+    the M.2 slots go to the CPU fans. Before, hard drives also went to
+    the CPU fans.
+  * If you changed the map in 8.0.23, M.2 slots show as New and use the
+    built-in setting. Edit the row to keep it.
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Sun, 13 Dec 2026 21:42:06 +1100
+
 openmediavault-qnap (8.0.23) stable; urgency=low
 
   * New Fan sensors page (System > QNAP > Fan sensors). It shows which

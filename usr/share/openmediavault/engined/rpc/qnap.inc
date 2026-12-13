@@ -768,11 +768,15 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 		if ($id === "cpu") {
 			return gettext("Processor");
 		}
+		// Drives map by place: where a drive sits sets which fans cool it.
 		if ($id === "hdd") {
-			return gettext("Hard drives");
+			return gettext("Drive bays");
 		}
 		if ($id === "ssd") {
-			return gettext("SSDs");
+			return gettext("SSD bays (2.5-inch)");
+		}
+		if ($id === "m2") {
+			return gettext("M.2 slots");
 		}
 		// EC sensors are "Case N" in the order of the Status page.
 		$n = 0;
