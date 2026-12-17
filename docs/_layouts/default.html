@@ -28,15 +28,50 @@
       {% endif %}
     </header>
 
+    {%- assign move_pages = "/guide/qts-to-omv.html /guide/ts-877.html" | split: " " -%}
+    {%- assign hw_pages = "/hardware/models.html /hardware/ts-253d.html /testing/model-testing.html" | split: " " -%}
     <nav class="site-nav" aria-label="Site">
       <a class="site-nav-name" href="{{ '/' | relative_url }}">openmediavault-qnap</a>
       <ul>
         <li><a href="{{ '/' | relative_url }}"{% if page.url == "/" %} aria-current="page"{% endif %}>The plugin</a></li>
-        <li><a href="{{ '/guide/qts-to-omv.html' | relative_url }}"{% if page.url == "/guide/qts-to-omv.html" %} aria-current="page"{% endif %}>Simpler models</a></li>
-        <li><a href="{{ '/guide/ts-877.html' | relative_url }}"{% if page.url == "/guide/ts-877.html" %} aria-current="page"{% endif %}>Bigger models (TS-877)</a></li>
         <li><a href="{{ '/#install' | relative_url }}">Install</a></li>
+        <li>
+          <details class="site-nav-menu">
+            <summary{% if move_pages contains page.url %} class="current"{% endif %}>Move from QTS</summary>
+            <ul>
+              <li><a href="{{ '/guide/qts-to-omv.html' | relative_url }}"{% if page.url == "/guide/qts-to-omv.html" %} aria-current="page"{% endif %}>Simpler models (TS&#8209;253D and similar)</a></li>
+              <li><a href="{{ '/guide/ts-877.html' | relative_url }}"{% if page.url == "/guide/ts-877.html" %} aria-current="page"{% endif %}>Bigger models (TS&#8209;877)</a></li>
+            </ul>
+          </details>
+        </li>
+        <li>
+          <details class="site-nav-menu">
+            <summary{% if hw_pages contains page.url %} class="current"{% endif %}>Models</summary>
+            <ul>
+              <li><a href="{{ '/hardware/models.html' | relative_url }}"{% if page.url == "/hardware/models.html" %} aria-current="page"{% endif %}>Tested models</a></li>
+              <li><a href="{{ '/hardware/ts-253d.html' | relative_url }}"{% if page.url == "/hardware/ts-253d.html" %} aria-current="page"{% endif %}>TS&#8209;253D hardware</a></li>
+              <li><a href="{{ '/testing/model-testing.html' | relative_url }}"{% if page.url == "/testing/model-testing.html" %} aria-current="page"{% endif %}>Test your model</a></li>
+            </ul>
+          </details>
+        </li>
+        <li><a href="{{ '/disk-sleep.html' | relative_url }}"{% if page.url == "/disk-sleep.html" %} aria-current="page"{% endif %}>Disk sleep</a></li>
       </ul>
     </nav>
+    <script>
+      // One menu open at a time; a click elsewhere or Escape closes it.
+      document.addEventListener("click", function (e) {
+        document.querySelectorAll(".site-nav-menu[open]").forEach(function (d) {
+          if (!d.contains(e.target)) d.removeAttribute("open");
+        });
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape") return;
+        document.querySelectorAll(".site-nav-menu[open]").forEach(function (d) {
+          d.removeAttribute("open");
+          d.querySelector("summary").focus();
+        });
+      });
+    </script>
 
     <main id="content" class="main-content" role="main">
       {{ content }}

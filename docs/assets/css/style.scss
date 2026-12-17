@@ -32,8 +32,41 @@
 .site-nav ul a { opacity: 0.85; padding: 0.2rem 0; border-bottom: 2px solid transparent; }
 .site-nav ul a:hover, .site-nav ul a:focus { opacity: 1; border-bottom-color: rgba(255, 255, 255, 0.6); }
 .site-nav ul a[aria-current="page"] { opacity: 1; border-bottom-color: #ffffff; }
+/* Menus that group pages: open on click or tap, not on hover. */
+.site-nav > ul { align-items: center; }
+.site-nav > ul > li > a { display: inline-block; }
+.site-nav-menu { position: relative; }
+.site-nav-menu summary {
+  color: #ffffff;
+  opacity: 0.85;
+  cursor: pointer;
+  list-style: none;
+  padding: 0.2rem 0;
+  border-bottom: 2px solid transparent;
+}
+.site-nav-menu summary::-webkit-details-marker { display: none; }
+.site-nav-menu summary::after { content: " \25BE"; font-size: 0.8em; }
+.site-nav-menu[open] summary::after { content: " \25B4"; }
+.site-nav-menu summary:hover, .site-nav-menu summary:focus { opacity: 1; border-bottom-color: rgba(255, 255, 255, 0.6); }
+.site-nav-menu summary.current { opacity: 1; border-bottom-color: #ffffff; }
+.site-nav-menu ul {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: -0.75rem;
+  flex-direction: column;
+  gap: 0;
+  min-width: 16rem;
+  padding: 0.4rem 0;
+  background: #173b63;
+  border-radius: 0 0 0.3rem 0.3rem;
+  box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.25);
+}
+.site-nav-menu ul a { display: block; padding: 0.45rem 0.75rem; border-bottom: none; }
+.site-nav-menu ul a:hover, .site-nav-menu ul a:focus { background: rgba(255, 255, 255, 0.12); }
+.site-nav-menu ul a[aria-current="page"] { font-weight: 700; background: rgba(255, 255, 255, 0.08); }
 @media screen and (max-width: 42em) {
   .site-nav { padding: 0.6rem 1rem; }
+  .site-nav-menu ul { min-width: 12rem; max-width: calc(100vw - 2rem); }
 }
 
 /* Headings jumped to from a link land below the sticky bar. */
