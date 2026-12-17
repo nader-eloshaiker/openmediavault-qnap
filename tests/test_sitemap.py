@@ -1,6 +1,7 @@
 """tools/sitemap-lastmod.py: dates in the site's sitemap."""
 import importlib.util
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,11 +47,14 @@ class TestSitemapLastmod(unittest.TestCase):
         # Run twice: no second date.
         self.assertEqual(sm.add_lastmod(out, dates.get), out)
 
-    @unittest.skipUnless(os.path.isdir(os.path.join(HERE, "..", ".git")),
-                         "not a git checkout")
     def test_real_repo_dates(self):
         docs = Path(HERE, "..", "docs")
-        date = sm.commit_date(docs / "index.md")
+        try:
+            date = sm.commit_date(docs / "index.md")
+        except (OSError, subprocess.CalledProcessError):
+            # No git, no checkout, or git refuses it (a CI container
+            # that runs as another user).
+            self.skipTest("git cannot read this checkout")
         self.assertRegex(date, r"^\d{4}-\d{2}-\d{2}$")
 
 
