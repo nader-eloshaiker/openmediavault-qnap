@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="t d">
   <title id="t">How the TS-877 is set up under OpenMediaVault</title>
-  <desc id="d">The BIOS boots only USB, so a USB stick holds the boot files. OMV runs from an M.2 SSD. The two 2.5-inch SSDs form a ZFS mirror for apps. The four 3.5-inch disks form a ZFS raidz1 pool for data. The QTS flash module is left alone with its boot entry turned off.</desc>
+  <desc id="d">The BIOS boots only USB, so a USB stick holds the boot files. OMV runs from an M.2 SSD. The two 2.5-inch SSDs form a ZFS mirror for apps. The four 3.5-inch disks form a ZFS raidz1 pool for data. The QTS flash module is taken out, and the boot stick sits on its header inside the box.</desc>
   <style>
     text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #24292f; }
     .h { font-size: 22px; font-weight: 700; }
@@ -33,9 +33,9 @@
 
   <!-- USB stick -->
   <rect class="usb" x="350" y="70" width="270" height="110"/>
-  <text class="b" x="370" y="100">USB stick (back port)</text>
-  <text class="s" x="370" y="126">Boot files only:</text>
-  <text class="s" x="370" y="148">EFI partition and /boot</text>
+  <text class="b" x="370" y="100">USB stick (inside)</text>
+  <text class="s" x="370" y="126">Boot files: EFI and /boot</text>
+  <text class="s" x="370" y="148">On the QTS module's header</text>
   <text class="s" x="370" y="170">Boot Option #1, named entry</text>
   <path class="arrow" d="M282,125 L346,125"/>
 
@@ -79,8 +79,8 @@
 
   <!-- QTS flash -->
   <rect class="off" x="30" y="450" width="420" height="80"/>
-  <text class="b" x="50" y="482">QTS flash module (inside)</text>
-  <text class="s" x="50" y="508">Left alone. Its boot entry is turned off.</text>
+  <text class="b" x="50" y="482">QTS flash module</text>
+  <text class="s" x="50" y="508">Taken out and kept, as the way back to QTS.</text>
 
   <!-- Spare M.2 -->
   <rect class="off" x="480" y="450" width="450" height="80"/>

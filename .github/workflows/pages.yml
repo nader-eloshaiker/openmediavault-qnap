@@ -20,6 +20,7 @@ on:
       - 'usr/share/keyrings/**'
       - 'etc/apt/**'
       - '.github/workflows/pages.yml'
+      - 'tools/sitemap-lastmod.py'
   workflow_dispatch:
     inputs:
       release_run:
@@ -48,6 +49,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Full history: the sitemap dates come from git log.
+          fetch-depth: 0
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
@@ -55,6 +58,13 @@ jobs:
         with:
           source: ./docs
           destination: ./_site
+
+      - name: Sitemap dates
+        run: |
+          set -euo pipefail
+          # Jekyll ran in a container as root.
+          sudo chown -R "$(id -u):$(id -g)" _site
+          python3 tools/sitemap-lastmod.py _site/sitemap.xml docs
 
       - name: Packages from the release run
         if: inputs.release_run != ''
