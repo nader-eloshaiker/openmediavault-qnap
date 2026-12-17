@@ -28,7 +28,7 @@
       {% endif %}
     </header>
 
-    {%- assign move_pages = "/guide/qts-to-omv.html /guide/ts-877.html" | split: " " -%}
+    {%- assign move_pages = "/guide/qts-to-omv.html /guide/ts-877.html /guide/ts-877-boot-module.html" | split: " " -%}
     {%- assign hw_pages = "/hardware/models.html /hardware/ts-253d.html /testing/model-testing.html" | split: " " -%}
     <nav class="site-nav" aria-label="Site">
       <a class="site-nav-name" href="{{ '/' | relative_url }}">openmediavault-qnap</a>
@@ -41,6 +41,7 @@
             <ul>
               <li><a href="{{ '/guide/qts-to-omv.html' | relative_url }}"{% if page.url == "/guide/qts-to-omv.html" %} aria-current="page"{% endif %}>Simpler models (TS&#8209;253D and similar)</a></li>
               <li><a href="{{ '/guide/ts-877.html' | relative_url }}"{% if page.url == "/guide/ts-877.html" %} aria-current="page"{% endif %}>Bigger models (TS&#8209;877)</a></li>
+              <li><a href="{{ '/guide/ts-877-boot-module.html' | relative_url }}"{% if page.url == "/guide/ts-877-boot-module.html" %} aria-current="page"{% endif %}>TS&#8209;877 boot module (DOM)</a></li>
             </ul>
           </details>
         </li>

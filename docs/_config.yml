@@ -50,6 +50,12 @@ defaults:
       description: >-
         How a QNAP TS-877 moved from QTS to OpenMediaVault 8: booting from USB,
         ZFS pools, Docker apps, the problems hit on the way and the fixes.
+  - scope: {path: guide/ts-877-boot-module.md}
+    values:
+      title: QNAP TS-877 boot module (DOM) and its header
+      description: >-
+        Take the QTS boot module (DOM) out of a QNAP TS-877 and put a USB boot
+        stick on its header: pins, cable checks, photos and start-up times.
   - scope: {path: hardware/models.md}
     values:
       title: QNAP models tested with OpenMediaVault
