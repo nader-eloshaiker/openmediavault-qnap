@@ -182,6 +182,14 @@ Your data disks are set up fresh for OMV, though, so back up your data
 before you switch, and again before you switch back. The
 [guide](guide/qts-to-omv.md) has the details.
 
+### I put an NVIDIA graphics card in my QNAP. Is there a plugin for it?
+
+Yes: [openmediavault-nvidiamanagement](https://nader-eloshaiker.github.io/openmediavault-nvidiamanagement/)
+shows the card's load, memory and temperature and the programs and
+containers using it, warns before a kernel update leaves the card
+without a driver, and installs NVIDIA's driver with one click. It works
+alongside this plugin.
+
 ### Is it free?
 
 Yes. It is free and open source under the GPL-3.0 license, like
