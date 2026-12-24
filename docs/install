@@ -90,6 +90,7 @@ header_target() {
     release="$(uname -r)"
     [[ $release == *-pve ]] && return 0
     [[ "$(version "linux-image-$release")" == *~bpo* ]] || return 0
+    # shellcheck source=/dev/null
     codename="$(. /etc/os-release && echo "${VERSION_CODENAME:-}")"
     if [ -n "$codename" ]; then echo "$codename-backports"; fi
 }
