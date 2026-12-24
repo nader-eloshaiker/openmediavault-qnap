@@ -60,6 +60,32 @@ the way it did under QTS. No command line needed.
 
 See the [full feature list and screenshots](https://github.com/nader-eloshaiker/openmediavault-qnap#features).
 
+## What's new
+
+*December 2026.* **8.0.28** brings new versions of the two drivers the
+plugin is built on, qnap8528 1.30 and qnap-qm2 1.2. They fix crashes when
+a driver unloads, use less processor time and report failed fans. After
+the update, open **System › QNAP › Drivers** and click **Set up drivers**
+once. If the NAS got a new kernel since it last started, restart it so
+the new driver loads.
+
+**8.0.27** fixes problems that owners of other models found:
+
+- Healthy disks no longer show a red bay light on models whose bays have
+  no green light of their own, such as the TS-464, TS-462, TS-664,
+  TS-453D and TS-453D mini. Found by Kustonium ([#67](https://github.com/nader-eloshaiker/openmediavault-qnap/issues/67)).
+- The TS-453D mini shows its model name and lights the right bays
+  (danielcwilson, [#9](https://github.com/nader-eloshaiker/openmediavault-qnap/issues/9)).
+- The TVS-672XT bay lights follow its port order, and its front LCD can
+  be turned on (MaXGitteR, [#21](https://github.com/nader-eloshaiker/openmediavault-qnap/issues/21)).
+- The drivers now build on the Debian backports kernel (NUTonAPCuser,
+  MaXGitteR and flem77, [#30](https://github.com/nader-eloshaiker/openmediavault-qnap/issues/30), [#8](https://github.com/nader-eloshaiker/openmediavault-qnap/issues/8)).
+
+Thank you to everyone who sent a report. If your model has more than one
+set of fans, the **Fan sensors** page has **Copy map**. Paste it in a
+[Fan sensor map](https://github.com/nader-eloshaiker/openmediavault-qnap/issues/new?template=fan_map.yml) issue, and your
+model can get its own built-in map.
+
 ## Already using the plugin? Updates have changed
 
 *November 2026.* From version **8.0.11**, the plugin updates itself
@@ -143,7 +169,8 @@ plugin is built on the open source
 well over a hundred Intel and AMD based QNAP models, for example the
 TS-251D, TS-451D, TS-453D, TS-464, TS-473A, TS-673A, TS-873A and many
 TVS models. The plugin finds your hardware on its own, so these
-should work, but they have not been tested with the plugin yet.
+should work. Owners have also reported on a TS-453D mini, TS-464 and
+TVS-672XT, and their fixes are in 8.0.27.
 [Tested models](hardware/models.md) lists what has been checked.
 
 If you try it on another model, a short
