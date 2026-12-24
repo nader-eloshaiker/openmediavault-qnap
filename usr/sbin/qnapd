@@ -170,13 +170,15 @@ FAN_MAPS = {
         "m2": (("pwm7",), 0),
     },
     # TVS-672XT, from the owner's own fan control (#21, 2026-12): pwm7
-    # (fan7-8) cools the CPU, pwm1 (fan1-2) the drive bays, driven by the
-    # disks and EC temp6/temp7. The M.2 slots are not listed, so they
-    # drive both groups.
+    # (fan7-8) are two small fans on the CPU heatsink, pwm1 (fan1-2) the
+    # rear case fans that move the air through the drive bays and over the
+    # board, so they also cool the M.2 slots (no fans of their own). The
+    # driver exposes only EC temp6 and temp7.
     "TVS-672XT": {
         "cpu": (("pwm7",), 0),
         "system": (("pwm1",), 0),
         "hdd": (("pwm1",), 0),
+        "m2": (("pwm1",), 0),
     },
 }
 # Drive place sensor ids, from the bay LED kinds (BAY_PORTS names).

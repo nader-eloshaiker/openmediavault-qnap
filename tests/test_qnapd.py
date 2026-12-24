@@ -273,8 +273,7 @@ class TestDaemon(FakeSysfs):
         self.assertEqual(d.fanmap.builtin("cpu"), (("pwm7",), 0))
         self.assertEqual(d.fanmap.builtin("temp6"), (("pwm1",), 0))
         self.assertEqual(d.fanmap.builtin("hdd"), (("pwm1",), 0))
-        self.assertEqual(sorted(d.fanmap.builtin("m2")[0]),
-                         ["pwm1", "pwm7"])
+        self.assertEqual(d.fanmap.builtin("m2"), (("pwm1",), 0))
 
     def test_component_sensor_counts_cooler(self):
         self.ts877()
