@@ -1,8 +1,8 @@
 # Upstream release packaged as qm2mod-dkms. To update: change VERSION and
 # COMMIT to the new tag, reset REVISION to 1, run make drivers.
 REPO=https://github.com/0xGiddi/qnap-qm2
-VERSION=1.1
-COMMIT=880a920ab1da04415f1d0297cd08fff9144222fd
+VERSION=1.2
+COMMIT=b5bb5c7e820a3c777c1522cb2d0eea145916633c
 REVISION=1
 LICENSE=GPL-2.0
 SUMMARY="QNAP QM2 expansion card driver (DKMS)"

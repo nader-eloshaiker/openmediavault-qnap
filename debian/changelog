@@ -1,3 +1,13 @@
+openmediavault-qnap (8.0.28) stable; urgency=low
+
+  * The bundled drivers are updated: qnap8528 1.30 and qm2mod 1.2. They
+    fix kernel crashes when a driver unloads, use less processor time,
+    report failed fans and, on rackmount models, power supply status,
+    and read the serial number on more models. Thanks to 0xGiddi.
+  * To use them, open System > QNAP > Drivers and click Set up drivers.
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Thu, 24 Dec 2026 12:57:12 +1100
+
 openmediavault-qnap (8.0.27) stable; urgency=medium
 
   * Bay lights on models with no green bay LED (TS-464, TS-462, TS-664,
