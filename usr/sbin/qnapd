@@ -95,6 +95,10 @@ FAN_FAULT_CYCLES = 3
 # at 48). See docs/PLAN.md section 5.2.
 MIN_PWM_CHASSIS = 40
 MIN_PWM_QM2 = 64
+# Fan groups that need a higher floor than MIN_PWM_CHASSIS: {model: {pwmN:
+# PWM}}. TVS-672XT: the owner found its drive fans (fan1-2) need PWM 77
+# to keep both spinning, while its CPU fans run at 20 (#21, 2026-12).
+GROUP_MIN_PWM = {"TVS-672XT": {"pwm1": 77}}
 # The curve uses the median CPU temperature over this window, so short load
 # bursts do not spin the fan up while sustained load (more than half the
 # window) still does. The critical check uses raw values.
@@ -136,6 +140,7 @@ PRESETS = {
 # Fan group names per model ({pwmN: label}). Other groups are "Fan group N".
 FAN_GROUP_LABELS = {
     "TS-877": {"pwm7": "CPU fans", "pwm1": "Case fans"},
+    "TVS-672XT": {"pwm7": "CPU fans", "pwm1": "Case fans"},
 }
 # Built-in fan sensor maps, measured on the box: {model: {sensor: (fan
 # groups, offset)}}. A sensor is "cpu", an EC sensor name ("temp7"),
@@ -163,6 +168,15 @@ FAN_MAPS = {
         "hdd": (("pwm1",), 0),
         "ssd": (("pwm1",), 0),
         "m2": (("pwm7",), 0),
+    },
+    # TVS-672XT, from the owner's own fan control (#21, 2026-12): pwm7
+    # (fan7-8) cools the CPU, pwm1 (fan1-2) the drive bays, driven by the
+    # disks and EC temp6/temp7. The M.2 slots are not listed, so they
+    # drive both groups.
+    "TVS-672XT": {
+        "cpu": (("pwm7",), 0),
+        "system": (("pwm1",), 0),
+        "hdd": (("pwm1",), 0),
     },
 }
 # Drive place sensor ids, from the bay LED kinds (BAY_PORTS names).
@@ -2611,13 +2625,15 @@ class Daemon:
         # otherwise the chassis zone drives the fans.
         paths = self.hw.pwm_paths()
         labels = FAN_GROUP_LABELS.get(model, {})
+        floors = GROUP_MIN_PWM.get(model, {})
         self.groups = []
         if len(paths) > 1:
             for n, path in enumerate(paths, 1):
                 group = os.path.basename(path)
                 self.groups.append((Zone(labels.get(group,
                                                     "Fan group %d" % n),
-                                         MIN_PWM_CHASSIS), path, group))
+                                         floors.get(group, MIN_PWM_CHASSIS)),
+                                    path, group))
         self.fanmap = FanMap(model, [os.path.basename(p) for p in paths],
                              settings.fanmapmode, settings.fanmap)
         self.map_warnings = []

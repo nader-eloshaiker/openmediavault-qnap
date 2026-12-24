@@ -255,6 +255,27 @@ class TestDaemon(FakeSysfs):
         custom = self.daemon(fanmode="custom", syslow=30, syshigh=45)
         self.assertEqual(custom.settings.ranges["system"], (30, 45))
 
+    def test_tvs672xt_drive_fans_floor_and_map(self):
+        put(self.root, self.ec + "/pwm7", "128\n")
+        put(self.root, self.ec + "/fan7_input", "600\n")
+        put(self.root, "identity.json", json.dumps({"model": "TVS-672XT"}))
+        put(self.root, self.ec + "/temp1_input", "30000\n")
+        d = self.daemon(fanmode="quiet")
+        self.assertEqual([z.name for z, _, _ in d.groups],
+                         ["Case fans", "CPU fans"])
+        status = d.step(now=0)
+        # Idle in Quiet: the CPU fans sit at the preset's low end, the
+        # drive fans at their own floor so both keep spinning.
+        self.assertEqual(int(get(self.root, self.ec + "/pwm7")),
+                         qnapd.PRESETS["quiet"]["pwm"][0])
+        self.assertEqual(int(get(self.root, self.ec + "/pwm1")), 77)
+        self.assertEqual(status["pwm"], 77)
+        self.assertEqual(d.fanmap.builtin("cpu"), (("pwm7",), 0))
+        self.assertEqual(d.fanmap.builtin("temp6"), (("pwm1",), 0))
+        self.assertEqual(d.fanmap.builtin("hdd"), (("pwm1",), 0))
+        self.assertEqual(sorted(d.fanmap.builtin("m2")[0]),
+                         ["pwm1", "pwm7"])
+
     def test_component_sensor_counts_cooler(self):
         self.ts877()
         put(self.root, self.ec + "/temp7_input", "45000")
