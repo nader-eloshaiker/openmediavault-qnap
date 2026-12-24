@@ -227,6 +227,12 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 		\OMV\System\Apt::assertNotLocked();
 		$info = $this->qnapd(["info", "--json"]);
 		$headers = $info['header_packages'] ?? [];
+		// "trixie-backports" when the kernel came from backports.
+		$target = $info['header_target'] ?? NULL;
+		if (!is_null($target) && !preg_match('/^[a-z]+-backports$/', $target)) {
+			throw new \OMV\Exception(sprintf(gettext(
+				"Unexpected release name '%s'."), $target));
+		}
 		$debs = array_column($info['driver_packages'] ?? [], 'path');
 		foreach ($headers as $package) {
 			if (!preg_match('/^[a-z0-9][a-z0-9.+-]+$/', $package)) {
@@ -245,7 +251,7 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 				"The driver packages are missing. Reinstall the openmediavault-qnap plugin."));
 		}
 		return $this->execBgProc(function($bgStatusFilename, $bgOutputFilename)
-				use ($headers, $debs, $context) {
+				use ($headers, $target, $debs, $context) {
 			$say = function($text) use ($bgOutputFilename) {
 				file_put_contents($bgOutputFilename, "\n" . $text . "\n",
 					FILE_APPEND);
@@ -260,16 +266,19 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 				}
 				return 0 === $exitStatus;
 			};
-			$apt = function(array $packages) use ($bgOutputFilename) {
+			$apt = function(array $packages, $release = NULL)
+					use ($bgOutputFilename) {
 				$cmd = new \OMV\System\Process("apt-get", array_merge(
-					["--yes", "--no-install-recommends", "install"], $packages));
+					["--yes", "--no-install-recommends"],
+					is_null($release) ? [] : ["-t", $release],
+					["install"], $packages));
 				$cmd->setRedirect2to1();
 				$cmd->setEnv("DEBIAN_FRONTEND", "noninteractive");
 				return [$cmd, $this->exec($cmd, $output, $bgOutputFilename),
 					$output];
 			};
 			$say(gettext("Step 1 of 4: The plugin installs the files that it needs to build the drivers (kernel headers) ..."));
-			if (!empty($headers) && 0 !== $apt($headers)[1]) {
+			if (!empty($headers) && 0 !== $apt($headers, $target)[1]) {
 				$say(gettext("The plugin could not install the kernel headers. Setup continues, but the driver build can fail."));
 			}
 			$say(gettext("Step 2 of 4: The plugin installs and builds the drivers. This can take a few minutes ..."));

@@ -82,6 +82,19 @@ header_packages() {
     fi
 }
 
+# "trixie-backports" when the running kernel came from Debian backports:
+# its headers need the backports build tools, and apt only takes them when
+# told to (same as header_target() in qnapd; issues #8 and #30).
+header_target() {
+    local release codename
+    release="$(uname -r)"
+    [[ $release == *-pve ]] && return 0
+    [[ "$(version "linux-image-$release")" == *~bpo* ]] || return 0
+    # shellcheck source=/dev/null
+    codename="$(. /etc/os-release && echo "${VERSION_CODENAME:-}")"
+    if [ -n "$codename" ]; then echo "$codename-backports"; fi
+}
+
 # QNAP fills most DMI fields with "Default string", so the BIOS version
 # (Q04WAR09 on a TS-253D) is the best hint. This is only an early
 # warning; the driver makes the real check.
@@ -195,8 +208,11 @@ except ValueError:
 # chip ID and matches the model in the controller's product data; on any
 # other board it refuses to start and no qnap8528 hwmon device appears.
 drivers() {
-    local headers pkg was_running before after
+    local headers target pkg was_running before after
+    local -a from=()
     read -r -a headers <<< "$(header_packages)"
+    target="$(header_target)"
+    [ -n "$target" ] && from=(-t "$target")
 
     ADDED_PACKAGES=()
     for pkg in "${headers[@]}" "${DRIVERS[@]}"; do
@@ -208,8 +224,8 @@ drivers() {
     before="$(for pkg in "${DRIVERS[@]}"; do version "$pkg"; done)"
 
     say "Installing the files needed to build the drivers (kernel headers)"
-    apt_get --yes --no-install-recommends install "${headers[@]}" ||
-        apt_get --yes --no-install-recommends install "${headers[0]}" "${headers[@]:2}" ||
+    apt_get --yes --no-install-recommends "${from[@]}" install "${headers[@]}" ||
+        apt_get --yes --no-install-recommends "${from[@]}" install "${headers[0]}" "${headers[@]:2}" ||
         warn "The kernel headers could not be installed; the drivers may not build."
 
     say "Installing and building the drivers (this can take a few minutes)"
