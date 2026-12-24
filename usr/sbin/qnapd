@@ -1022,6 +1022,48 @@ BAY_PORTS = {
         "m2ssd1": ("0000:00:01.3", 5), "m2ssd2": ("0000:00:01.3", 6),
     },
 }
+# Bay LED -> SATA port number (ataN), for single-controller models where
+# bay N is not ataN. Physically checked by testers: TS-453D mini, bay 1 =
+# ata3 and bay 2 = ata4 (issue #9, danielcwilson; bays 3-4 follow the
+# driver's EC index, which matches the two checked bays); TVS-672XT, bay
+# 1 = ata6 to bay 6 = ata1 (issue #21, MaXGitteR).
+BAY_ATA = {
+    "TS-453DMINI": {"hdd1": 3, "hdd2": 4, "hdd3": 1, "hdd4": 2},
+    "TVS-672XT": {"hdd1": 6, "hdd2": 5, "hdd3": 4, "hdd4": 3, "hdd5": 2,
+                  "hdd6": 1},
+}
+
+# Bays with no green "present" LED in qnap8528 (no has_present in its
+# slot table, v1.28): the hardware lights green for a disk by itself, and
+# brightness 1 turns on the red error LED (issue #67, Kustonium, TS-464).
+# A healthy disk must be 0 there. {model: LED names}, or {model: {board
+# code: LED names}} where configs of one model differ.
+_HDD = tuple("hdd%d" % n for n in range(1, 13))
+GREEN_BY_HARDWARE = {
+    "HS-453DX": _HDD[:2], "QU605": _HDD[2:6], "TBS-453DX": ("m2ssd3",
+                                                            "m2ssd4"),
+    "TS-1264U": _HDD[:12],
+    "TS-453B": {"QY470": _HDD[:2], "QZ060": _HDD[:4]},
+    "TS-453BE": _HDD[:2], "TS-453BMINI": _HDD[:2], "TS-453D": _HDD[:2],
+    "TS-453DMINI": _HDD[:2], "TS-462": _HDD[:4], "TS-462C": _HDD[:4],
+    "TS-464": _HDD[:4], "TS-464C": _HDD[:4], "TS-464C2": _HDD[:4],
+    "TS-464EU": _HDD[:2], "TS-464T4": _HDD[:4], "TS-464U": _HDD[2:4],
+    "TS-466C": _HDD[:4], "TS-551": _HDD[:3], "TS-564": _HDD[:3],
+    "TS-653B": _HDD[:4], "TS-664": _HDD[:6], "TS-864EU": _HDD[:8],
+    "TS-873AEU": _HDD[:8], "TS-873AEU-RP": _HDD[:8],
+}
+
+
+def green_by_hardware(model, mainboard=None):
+    """LED names of the bays whose green light the hardware drives (see
+    GREEN_BY_HARDWARE); mainboard is the VPD mainboard model."""
+    entry = GREEN_BY_HARDWARE.get(model, ())
+    if isinstance(entry, dict):
+        entry = next((names for code, names in entry.items()
+                      if code in (mainboard or "")), ())
+    return frozenset(entry)
+
+
 BAY_LED_KINDS = (("hdd", "bay%d", "Bay %d"), ("ssd", "ssd%d", "SSD bay %d"),
                  ("m2ssd", "m2ssd%d", "M.2 slot %d"))
 
@@ -1065,7 +1107,9 @@ class DiskLeds:
 
     - Bays (qnap8528::hddN, 0 off / 1 green / 2 red): bay N is the disk on
       SATA port N (ataN), so it survives sdX renaming (verified on a
-      TS-253D: hdd1 = ata1, hdd2 = ata2). Blinks in hardware.
+      TS-253D: hdd1 = ata1, hdd2 = ata2), or the port in BAY_ATA or
+      BAY_PORTS. Blinks in hardware. Bays in GREEN_BY_HARDWARE have no
+      green LED to set: 0 for a healthy disk, and no sleep flash.
     - QM2 card slots (qm2-<i2c>:{green,red}:slotN, separate LEDs): slot N
       from qm2_slot_disks(). The green LED cannot blink by itself, so the
       kernel's timer trigger toggles it over the card's I2C bus.
@@ -1089,13 +1133,16 @@ class DiskLeds:
     SLEEP_ON_MS = 200
     SLEEP_OFF_MS = 3300
 
-    def __init__(self, bay_activity=False, model=None, sleep_flash=False):
+    def __init__(self, bay_activity=False, model=None, sleep_flash=False,
+                 mainboard=None):
         # Blink bays on I/O; only for HW_ACTIVITY_BLINK_MODELS (see there).
         self.bay_activity = bay_activity
         self.sleep_flash = sleep_flash
         # {disk: I/O count when it was last known to be asleep}
         self.asleep = {}
         self.bay_ports = BAY_PORTS.get(model)
+        self.bay_ata = BAY_ATA.get(model, {})
+        self.green_by_hw = green_by_hardware(model, mainboard)
         self.slots = []
         self.errors = set()
         self.counters = {}
@@ -1125,9 +1172,10 @@ class DiskLeds:
             for led in sorted(
                     glob.glob(sysfs("class", "leds", DRIVER + "::hdd*")),
                     key=lambda p: index_of(p, DRIVER + "::hdd")):
-                port = index_of(led, DRIVER + "::hdd")
+                bay = index_of(led, DRIVER + "::hdd")
+                port = self.bay_ata.get("hdd%d" % bay, bay)
                 slots.append(("bay", (led,), self.disk_on_port(port),
-                              "bay%d" % port))
+                              "bay%d" % bay))
         for card in Hardware.qm2_cards():
             if card.name not in self.swapped:
                 self.swapped[card.name] = qm2_swapped(card)
@@ -1238,9 +1286,10 @@ class DiskLeds:
             write(os.path.join(led, "trigger"), "none")
         if kind == "bay":
             led, = leds
+            healthy = 0 if self.red_only(led) else 1
             write(os.path.join(led, "brightness"),
-                  {"off": 0, "on": 1, "active": 1, "sleep": 1, "error": 2,
-                   "locate": 2}[state])
+                  {"off": 0, "on": healthy, "active": healthy,
+                   "sleep": healthy, "error": 2, "locate": 2}[state])
             if state in ("active", "locate"):  # Locate = blinking red.
                 self.blink(led)
             elif state == "sleep":
@@ -1260,12 +1309,19 @@ class DiskLeds:
         elif state == "locate":
             self.blink(red)
 
+    def red_only(self, led):
+        """True for a bay LED whose green light the hardware drives."""
+        return os.path.basename(led).split("::")[-1] in self.green_by_hw
+
     def poll(self, now=None):
         now = time.monotonic() if now is None else now
         locating = self.locating()
         for kind, leds, dev, slot in self.slots:
             state = self.state(dev, now, slot in locating)
             if state == "active" and kind == "bay" and not self.bay_activity:
+                state = "on"
+            # The software sleep flash would flash the red LED there.
+            if state == "sleep" and kind == "bay" and self.red_only(leds[0]):
                 state = "on"
             if self.shown.get(leds) == state:
                 continue
@@ -1761,7 +1817,9 @@ class Buttons:
 # on the box (TS-877, 2026-12-03; docs/hardware/ts-877.md). Only these
 # ports are opened: probing every serial port could disturb a UPS or a
 # console on another model.
-LCD_PORTS = {"TS-877": "/dev/ttyS1"}
+# TVS-672XT: same LCD on ttyS1, reported working with the same commands
+# (issues #13 and #21, MaXGitteR); not yet run with qnapd.
+LCD_PORTS = {"TS-877": "/dev/ttyS1", "TVS-672XT": "/dev/ttyS1"}
 LCD_WIDTH = 16
 
 
@@ -2533,7 +2591,8 @@ class Daemon:
         model = identity().get("model")
         if settings.leddisk:
             self.disk_leds = DiskLeds(model in HW_ACTIVITY_BLINK_MODELS,
-                                      model, settings.ledsleep)
+                                      model, settings.ledsleep,
+                                      identity().get("mainboard_model"))
             if model not in HW_ACTIVITY_BLINK_MODELS:
                 log.info("Bay activity blink off: not verified to blink in "
                          "hardware on %s", model or "this model")
@@ -3088,7 +3147,9 @@ def cmd_status(args):
 
 
 def detected_model():
-    """The model qnap8528 matched at load time, from the kernel log."""
+    """The model qnap8528 matched at load time, from the kernel log. A
+    match on the board and backplane logs "..., device model is X"; a
+    match on the board alone logs "Device model is X" (issue #9)."""
     for cmd in KERNEL_LOG_COMMANDS:
         try:
             out = subprocess.run(cmd, capture_output=True, text=True,
@@ -3096,7 +3157,7 @@ def detected_model():
         except (OSError, subprocess.SubprocessError):
             continue
         found = re.findall(KERNEL_LOG_LINE + r"qnap8528 @ \w+: "
-                           r".*device model is (\S+)", out, re.M)
+                           r".*[Dd]evice model is (\S+)", out, re.M)
         if found:
             return found[-1]
     return None
@@ -3106,8 +3167,12 @@ def identity():
     """Model, serial number and board data, cached for the boot."""
     try:
         with open(IDENTITY_FILE) as f:
-            return json.load(f)
-    except (OSError, ValueError):
+            cached = json.load(f)
+        # Before 8.0.27 a model matched on the board alone was cached as
+        # null for the whole boot (issue #9): find it again.
+        if cached.get("model"):
+            return cached
+    except (OSError, ValueError, AttributeError):
         pass
     vpd = sysfs("devices", "platform", DRIVER, "vpd")
     ident = {
@@ -3120,7 +3185,8 @@ def identity():
         "manufactured": (read(os.path.join(vpd, "mainboard_date")) or
                          "")[:10] or None,
     }
-    if ident["serial"]:  # Only cache what the driver actually returned.
+    # Only cache what the driver actually returned.
+    if ident["serial"] and ident["model"]:
         try:
             with open(IDENTITY_FILE, "w") as f:
                 json.dump(ident, f)
@@ -3142,6 +3208,25 @@ def header_packages(release):
     # Debian: 6.12.48+deb13-amd64 / 6.1.0-18-cloud-amd64 -> amd64 / cloud-amd64
     flavour = re.sub(r"^\d+-", "", release.split("-", 1)[-1])
     return ["linux-headers-" + release, "linux-headers-" + flavour]
+
+
+OS_RELEASE_FILE = os.environ.get("QNAPD_OS_RELEASE", "/etc/os-release")
+
+
+def header_target(release):
+    """The apt target release for the headers: "<codename>-backports" when
+    the running kernel came from Debian backports, else None. Its headers
+    need the backports versions of their build tools, and apt does not
+    take those unless told to (issues #8 and #30)."""
+    if release.endswith("-pve"):
+        return None
+    version = command_output(["dpkg-query", "-W", "-f", "${Version}",
+                              "linux-image-" + release])
+    if "~bpo" not in version:
+        return None
+    m = re.search(r"^VERSION_CODENAME=\"?([a-z]+)\"?$",
+                  read(OS_RELEASE_FILE) or "", re.M)
+    return m.group(1) + "-backports" if m else None
 
 
 def build_ready(release):
@@ -3405,6 +3490,7 @@ def cmd_info(args):
         "kernel": os.uname().release,
         "headers": build_ready(os.uname().release),
         "header_packages": header_packages(os.uname().release),
+        "header_target": header_target(os.uname().release),
         "driver_packages": driver_packages(),
         "qm2": [{"name": card.name, "model": card.attr("model"),
                  "serial": card.attr("serial"),

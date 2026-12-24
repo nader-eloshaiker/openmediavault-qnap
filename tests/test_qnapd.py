@@ -974,6 +974,54 @@ class TestDiskLeds(FakeSysfs):
         leds.poll(now=3)
         self.assertEqual(self.hdd(1, "brightness"), "2")
 
+    def test_bays_without_a_green_led(self):
+        # TS-464 (issue #67): no green LED to set; 1 would light red.
+        leds = qnapd.DiskLeds(model="TS-464", sleep_flash=True)
+        leds.poll(now=0)
+        self.assertEqual((self.hdd(1, "brightness"), self.hdd(1, "trigger")),
+                         ("0", "none"))
+        # Asleep: no software flash, which would flash red.
+        leds.update(set(), asleep={"sda": 15})
+        leds.poll(now=5)
+        self.assertEqual((self.hdd(1, "brightness"), self.hdd(1, "trigger")),
+                         ("0", "none"))
+        leds.update({"sda"})
+        leds.poll(now=6)
+        self.assertEqual(self.hdd(1, "brightness"), "2")
+        put(self.root, "run/locate.json",
+            json.dumps({"bay2": qnapd.time.time() + 600}))
+        leds.poll(now=7)
+        self.assertEqual((self.hdd(2, "brightness"), self.hdd(2, "trigger")),
+                         ("2", "timer"))
+        # Models with a green LED still get 1 and the sleep flash.
+        leds = qnapd.DiskLeds(model="TS-253D", sleep_flash=True)
+        leds.poll(now=0)
+        self.assertEqual(self.hdd(1, "brightness"), "1")
+        leds.update(set(), asleep={"sda": 15})
+        leds.poll(now=5)
+        self.assertEqual(self.hdd(1, "trigger"), "timer")
+
+    def test_green_by_hardware_table(self):
+        self.assertEqual(qnapd.green_by_hardware("TS-464"),
+                         {"hdd1", "hdd2", "hdd3", "hdd4"})
+        self.assertEqual(qnapd.green_by_hardware("TS-253D"), set())
+        self.assertEqual(qnapd.green_by_hardware(None), set())
+        # TS-453B: two boards, told apart by the VPD mainboard model.
+        self.assertEqual(qnapd.green_by_hardware("TS-453B", "70-0QY4700"),
+                         {"hdd1", "hdd2"})
+        self.assertEqual(qnapd.green_by_hardware("TS-453B", "70-0QZ0600"),
+                         {"hdd1", "hdd2", "hdd3", "hdd4"})
+        self.assertEqual(qnapd.green_by_hardware("TS-453B", None), set())
+
+    def test_bay_map_by_sata_port_number(self):
+        # TS-453D mini (issue #9): bay 1 = ata3, bay 2 = ata4.
+        leds = qnapd.DiskLeds(model="TS-453DMINI")
+        self.assertEqual([(dev, slot) for _, _, dev, slot in leds.slots],
+                         [("sdb", "bay1"), (None, "bay2")])
+        # Its bays 1-2 also have no green LED.
+        leds.poll(now=0)
+        self.assertEqual(self.hdd(1, "brightness"), "0")
+
     def test_usb_disks_not_a_fan_source(self):
         disk = "devices/pci0000:00/0000:00:15.0/usb2/2-1/2-1:1.0/host3/" \
             "target3:0:0/3:0:0:0/block/sdc"
@@ -1940,6 +1988,35 @@ class TestInfo(FakeSysfs):
         put(self.root, "kmsg", "[ 90.1] usb 1-1: Product: qnap8528 @ x: "
             "device model is TS-253D\n")
         self.assertIsNone(qnapd.detected_model())
+
+    def test_model_matched_on_the_board_alone(self):
+        # qnap8528 logs "Device model is X" for a mainboard-only match.
+        put(self.root, "kmsg", "[ 7.6] qnap8528 @ qnap8528_find_config: "
+            "Device model is TS-453DMINI\n")
+        qnapd.KERNEL_LOG_COMMANDS = (["cat", os.path.join(self.root,
+                                                          "kmsg")],)
+        self.assertEqual(qnapd.detected_model(), "TS-453DMINI")
+        # A null model cached before 8.0.27 is found again, then cached.
+        put(self.root, "devices/platform/qnap8528/vpd/enclosure_serial",
+            "Q000X000000")
+        qnapd.IDENTITY_FILE = os.path.join(self.root, "identity.json")
+        put(self.root, "identity.json", json.dumps({"model": None,
+                                                    "serial": "Q000X000000"}))
+        self.assertEqual(qnapd.identity()["model"], "TS-453DMINI")
+        with open(qnapd.IDENTITY_FILE) as f:
+            self.assertEqual(json.load(f)["model"], "TS-453DMINI")
+
+    def test_header_target_on_a_backports_kernel(self):
+        put(self.root, "os-release", 'NAME="Debian"\nVERSION_CODENAME=trixie\n')
+        qnapd.OS_RELEASE_FILE = os.path.join(self.root, "os-release")
+        versions = {"linux-image-7.3.4+deb13-amd64": "7.3.4-1~bpo13+1",
+                    "linux-image-6.12.48+deb13-amd64": "6.12.48-1"}
+        with unittest.mock.patch.object(
+                qnapd, "command_output", lambda cmd: versions.get(cmd[-1], "")):
+            self.assertEqual(qnapd.header_target("7.3.4+deb13-amd64"),
+                             "trixie-backports")
+            self.assertIsNone(qnapd.header_target("6.12.48+deb13-amd64"))
+            self.assertIsNone(qnapd.header_target("7.0.14-23-pve"))
 
     def test_identity_cached_for_the_boot(self):
         vpd = "devices/platform/qnap8528/vpd/"

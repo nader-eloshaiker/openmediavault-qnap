@@ -309,6 +309,14 @@ Useful on the NAS: `qnapd status`, `qnapd info`, `journalctl -u qnapd -f`.
 ## Credits
 
 - [0xGiddi](https://github.com/0xGiddi) for qnap8528 and qnap-qm2
+- Testers and reporters, for model reports, fixes and diagnoses:
+  [flem77](https://github.com/flem77) (TS-253D),
+  [danielcwilson](https://github.com/danielcwilson) (TS-453D mini),
+  [MaXGitteR](https://github.com/MaXGitteR) (TVS-672XT, front LCD),
+  [NUTonAPCuser](https://github.com/NUTonAPCuser) (TS-670 Pro, backports kernel),
+  [Kustonium](https://github.com/Kustonium) (TS-464 bay lights),
+  [tormento](https://github.com/tormento) (TS-259 Pro+) and
+  [Gian1856](https://github.com/Gian1856) (TS-251)
 - Prior art: [omv-panq-plugin](https://github.com/Dag-Rui/omv-panq-plugin),
   [QNAP-EC](https://github.com/Stonyx/QNAP-EC),
   [QNAP_Fan_Control](https://github.com/edddeduck/QNAP_Fan_Control), and the

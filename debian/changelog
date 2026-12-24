@@ -1,3 +1,27 @@
+openmediavault-qnap (8.0.27) stable; urgency=medium
+
+  * Bay lights on models with no green bay LED (TS-464, TS-462, TS-664,
+    TS-453D, TS-453D mini and 20 more): a healthy disk no longer shows
+    red. The hardware lights these bays green by itself, so the plugin
+    now sets them only for a fault or Locate. There is no sleep flash on
+    these bays. Thanks to Kustonium for the report and the diagnosis
+    (#67).
+  * Models that the driver finds by the mainboard alone (for example the
+    TS-453D mini) now show their model name, and get their model
+    settings. Thanks to danielcwilson (#9).
+  * TS-453D mini: bays 1 and 2 now show the correct disks (bay 1 is SATA
+    port 3, bay 2 is port 4). Thanks to danielcwilson for the test
+    report (#9).
+  * TVS-672XT: the bay lights follow the reverse port order (bay 1 is
+    SATA port 6), and the front LCD on ttyS1 can be turned on. Thanks to
+    MaXGitteR for the bay map and the LCD details (#13, #21).
+  * Debian backports kernel: the installer and the Drivers page now get
+    the kernel headers from backports, so the drivers build. Thanks to
+    NUTonAPCuser for the report (#30), and to MaXGitteR and flem77 for
+    the fix (#8).
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Thu, 24 Dec 2026 12:41:43 +1100
+
 openmediavault-qnap (8.0.26) stable; urgency=low
 
   * TS-877: the fan group that QTS calls System fans is now Case fans on
