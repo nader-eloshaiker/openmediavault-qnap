@@ -62,7 +62,17 @@ See the [full feature list and screenshots](https://github.com/nader-eloshaiker/
 
 ## What's new
 
-*December 2026.* **8.0.28** brings new versions of the two drivers the
+*December 2026.* **8.0.31**: when a fan stops, every other fan now runs
+at full speed until it works again. Before, the plugin only beeped, set
+the status light to red and sent an email, and that still happens. The
+idea came from MaXGitteR ([#21](https://github.com/nader-eloshaiker/openmediavault-qnap/issues/21)).
+
+**8.0.29** and **8.0.30** give the TVS-672XT its own fan map. Its CPU
+fans follow the processor, and its case fans follow the drives and the
+M.2 slots, with a floor that keeps both case fans spinning. Thanks to
+MaXGitteR for measuring it.
+
+**8.0.28** brings new versions of the two drivers the
 plugin is built on, qnap8528 1.30 and qnap-qm2 1.2. They fix crashes when
 a driver unloads, use less processor time and report failed fans. After
 the update, open **System › QNAP › Drivers** and click **Set up drivers**
