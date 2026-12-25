@@ -86,7 +86,10 @@ PWM_MAX_STEP_DOWN = 16
 # once. qnap8528 stores percent (128 reads back as 127); a QM2 PIC was seen
 # to ignore the first write after a daemon restart (it reported success).
 PWM_READBACK_TOLERANCE = 3
-# A fan reporting 0 RPM at or above this PWM for FAN_FAULT_CYCLES is failed.
+# A fan reporting 0 RPM at or above this PWM, or whose EC fault flag is
+# set (fanN_fault, qnap8528 1.30), for FAN_FAULT_CYCLES is failed. While
+# any fan is failed every fan group runs at full speed, to make up for it;
+# a failed fan counts as healthy again after FAN_FAULT_CYCLES good samples.
 FAN_FAULT_MIN_PWM = 64
 FAN_FAULT_CYCLES = 3
 # Lowest PWM each kind of fan gets in any mode: the restart PWM from a
@@ -538,7 +541,9 @@ class Hardware:
             if rpm is not None and rpm >= 65535:
                 rpm = None
             result.append({"name": "fan%d" % index_of(path, "fan"),
-                           "rpm": rpm})
+                           "rpm": rpm,
+                           "fault": read_int(path[:-len("_input")] +
+                                             "_fault")})
         return result
 
     def pwm_paths(self):
@@ -2651,19 +2656,34 @@ class Daemon:
             settings.ranges["system"] = (low + offset, high + offset)
         self.cards = {}
         self.cpu_history = collections.deque()
-        self.zero_rpm = {}
+        self.zero_rpm = {}  # bad samples in a row, per fan
+        self.fan_good = {}  # good samples in a row, per fan
+        self.failed_fans = set()
         self.stop = threading.Event()
 
     def check_fans(self, fans, pwm):
+        """Faults of fans that failed; see FAN_FAULT_CYCLES."""
         faults = []
         for fan in fans:
             name = fan["name"]
             if fan["rpm"] is None or fan["rpm"] >= 65535 or \
+                    fan.get("fault") or \
                     (fan["rpm"] == 0 and (pwm or 0) >= FAN_FAULT_MIN_PWM):
                 self.zero_rpm[name] = self.zero_rpm.get(name, 0) + 1
+                self.fan_good[name] = 0
             else:
                 self.zero_rpm[name] = 0
+                self.fan_good[name] = self.fan_good.get(name, 0) + 1
             if self.zero_rpm[name] >= FAN_FAULT_CYCLES:
+                if name not in self.failed_fans:
+                    log.warning("%s has failed, every fan group to full "
+                                "speed", name)
+                self.failed_fans.add(name)
+            elif name in self.failed_fans and \
+                    self.fan_good[name] >= FAN_FAULT_CYCLES:
+                log.info("%s works again", name)
+                self.failed_fans.discard(name)
+            if name in self.failed_fans:
                 faults.append("%s not spinning" % name)
         return faults
 
@@ -2691,6 +2711,12 @@ class Daemon:
         src = self.curve.critical(raw)
         if src:
             return PWM_MAX, "critical %s temperature" % src, []
+        if self.failed_fans:
+            # Full speed was not asked for by a temperature, so once the
+            # fan works again the curve steps down without waiting for one
+            # to fall by the hysteresis.
+            zone.hold.clear()
+            return PWM_MAX, "fan failure", []
         if self.settings.fanmode == "manual":
             return self.settings.manualpwm, "manual", []
         if not any(temps for src, temps in readings.items()
