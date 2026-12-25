@@ -82,7 +82,8 @@ class TestHardware(FakeSysfs):
     def test_discovery_by_name(self):
         hw = qnapd.Hardware()
         self.assertTrue(hw.present())
-        self.assertEqual(hw.fans(), [{"name": "fan1", "rpm": 1300}])
+        self.assertEqual(hw.fans(), [{"name": "fan1", "rpm": 1300,
+                                      "fault": None}])
         self.assertEqual(hw.read_pwm(), 128)
 
     def test_implausible_ec_temps_dropped(self):
@@ -274,6 +275,27 @@ class TestDaemon(FakeSysfs):
         self.assertEqual(d.fanmap.builtin("temp6"), (("pwm1",), 0))
         self.assertEqual(d.fanmap.builtin("hdd"), (("pwm1",), 0))
         self.assertEqual(d.fanmap.builtin("m2"), (("pwm1",), 0))
+
+    def test_model_case_does_not_count(self):
+        # qnap8528 may log the model as QNAP writes it (TVS-672xt, not
+        # TVS-672XT): every per-model table still finds it.
+        put(self.root, self.ec + "/pwm7", "128\n")
+        put(self.root, self.ec + "/fan7_input", "600\n")
+        put(self.root, "identity.json", json.dumps({"model": "TVS-672xt"}))
+        put(self.root, self.ec + "/temp1_input", "30000\n")
+        d = self.daemon(fanmode="quiet")
+        self.assertEqual([z.name for z, _, _ in d.groups],
+                         ["Case fans", "CPU fans"])
+        d.step(now=0)
+        self.assertEqual(int(get(self.root, self.ec + "/pwm1")), 77)
+        self.assertEqual(d.fanmap.builtin("hdd"), (("pwm1",), 0))
+        self.assertIn("tvs-672xt", qnapd.LCD_PORTS)
+        self.assertIn("ts-877", qnapd.EC_CPU_TEMP_MODELS)
+        self.assertEqual(qnapd.BAY_ATA.get("TS-453Dmini")["hdd1"], 3)
+        self.assertEqual(qnapd.green_by_hardware("ts-464"),
+                         qnapd.green_by_hardware("TS-464"))
+        self.assertIsNone(qnapd.GROUP_MIN_PWM.get(None))
+        self.assertNotIn(None, qnapd.HW_ACTIVITY_BLINK_MODELS)
 
     def test_component_sensor_counts_cooler(self):
         self.ts877()
@@ -519,6 +541,42 @@ class TestDaemon(FakeSysfs):
         self.assertIn("fan1 not spinning", status["faults"])
         self.assertEqual(get(self.root, self.led + "/brightness"), "2")
 
+    def test_fan_failure_runs_every_group_full_until_healthy(self):
+        put(self.root, self.ec + "/pwm7", "128\n")
+        put(self.root, self.ec + "/fan7_input", "600\n")
+        put(self.root, "identity.json", json.dumps({"model": "TS-877"}))
+        d = self.daemon(fanmode="quiet")
+        d.step(now=0)
+        self.assertLess(int(get(self.root, self.ec + "/pwm7")), 255)
+        put(self.root, self.ec + "/fan7_fault", "1\n")  # EC flag, rpm fine
+        for i in range(1, qnapd.FAN_FAULT_CYCLES + 2):
+            status = d.step(now=i * 10)
+        self.assertIn("fan7 not spinning", status["faults"])
+        self.assertEqual(int(get(self.root, self.ec + "/pwm1")), 255)
+        self.assertEqual(int(get(self.root, self.ec + "/pwm7")), 255)
+        # One good sample is not enough to trust the fan again.
+        put(self.root, self.ec + "/fan7_fault", "0\n")
+        status = d.step(now=100)
+        self.assertIn("fan7 not spinning", status["faults"])
+        for i in range(1, qnapd.FAN_FAULT_CYCLES):
+            status = d.step(now=100 + i * 10)
+        self.assertNotIn("fan7 not spinning", status["faults"])
+        status = d.step(now=200)
+        self.assertEqual(int(get(self.root, self.ec + "/pwm1")),
+                         255 - qnapd.PWM_MAX_STEP_DOWN)
+
+    def test_stopped_fan_runs_fans_full(self):
+        put(self.root, self.ec + "/fan1_fault", "0\n")
+        d = self.daemon(fanmode="quiet")
+        d.step(now=0)
+        self.assertLess(int(get(self.root, self.ec + "/pwm1")), 255)
+        put(self.root, self.ec + "/fan1_input", "0")
+        put(self.root, self.ec + "/pwm1", "100")
+        for i in range(1, qnapd.FAN_FAULT_CYCLES + 2):
+            status = d.step(now=i * 10)
+        self.assertEqual(status["reason"], "fan failure")
+        self.assertEqual(int(get(self.root, self.ec + "/pwm1")), 255)
+
     def test_led_without_timer_trigger_stays_solid(self):
         real_write = qnapd.write
 
@@ -679,9 +737,12 @@ class TestQm2(FakeQm2):
     def test_card_fan_failure(self):
         put(self.root, self.qm2 + "/fan1_input", "0")
         d = self.daemon()
-        for i in range(qnapd.FAN_FAULT_CYCLES):
+        for i in range(qnapd.FAN_FAULT_CYCLES + 1):
             status = d.step(now=i)
         self.assertIn("qm2.0-fan1 not spinning", status["faults"])
+        # A failed card fan also runs the chassis fans at full speed.
+        self.assertEqual(get(self.root, self.ec + "/pwm1"), "255")
+        self.assertEqual(get(self.root, self.qm2 + "/pwm1"), "255")
 
     def test_failsafe_includes_card(self):
         qnapd.failsafe("signal", qm2=True)

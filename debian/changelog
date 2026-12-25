@@ -1,3 +1,15 @@
+openmediavault-qnap (8.0.31) stable; urgency=medium
+
+  * When a fan stops, all other fans now run at full speed until it works
+    again. Before, the plugin only beeped, set the status light to red and
+    sent an email. The plugin also reads the fan fault flags of qnap8528
+    1.30. Thanks to MaXGitteR for the idea (#21).
+  * Model names now match without regard to case, so the model tables
+    still work when a later qnap8528 logs a name such as TS-453Dmini. A
+    shared fan sensor map also imports when only the case differs.
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Fri, 25 Dec 2026 11:25:55 +1100
+
 openmediavault-qnap (8.0.30) stable; urgency=low
 
   * TVS-672XT: the M.2 drives now follow the case fans only. The CPU fans

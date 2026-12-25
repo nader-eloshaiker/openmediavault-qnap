@@ -104,8 +104,13 @@ shows `m2` as new. QM2 cards keep their own fans and are not in the map.
 8. Write PWM when changed, at least every 60 s, and at once if the PWM read
    back differs from the last write by more than 3 (qnap8528 rounds to
    percent).
-9. **Fan failure**: 0 RPM at PWM ≥ 64 (or 65535) for 3 cycles → fault →
-   status LED red.
+9. **Fan failure**: 0 RPM at PWM ≥ 64 (or 65535), or the EC fault flag
+   `fanN_fault` set (qnap8528 1.30), for 3 cycles → fault → status LED
+   red, beep, email, and **every fan group and QM2 fan at full speed**
+   (reason "fan failure"), also in Manual mode. After 3 good samples in
+   a row the fan counts as healthy again and the fans step down as usual
+   (the hold is cleared, so they do not wait for a temperature to fall).
+   Idea from MaXGitteR's TVS-672XT fancontrol setup (#21).
 
 ## Presets
 
