@@ -75,6 +75,39 @@ KERNEL_LOG_COMMANDS = (["dmesg"],
 # device named "qnap8528 ... device model is X" must not count.
 KERNEL_LOG_LINE = r"^(?:\[[^\]\n]*\] *)?"
 
+def model_key(model):
+    """The key of a model in the per-model tables: upper case. qnap8528
+    logs names in upper case today (TS-453DMINI); its maintainer plans
+    to log them as QNAP writes them (TS-453Dmini)."""
+    return model.upper() if isinstance(model, str) else model
+
+
+class ModelTable(dict):
+    """{model: value}, looked up without regard to case (model_key)."""
+
+    def __init__(self, items):
+        super().__init__((model_key(k), v) for k, v in items.items())
+
+    def __getitem__(self, model):
+        return super().__getitem__(model_key(model))
+
+    def __contains__(self, model):
+        return super().__contains__(model_key(model))
+
+    def get(self, model, default=None):
+        return super().get(model_key(model), default)
+
+
+class ModelSet(frozenset):
+    """A set of models, looked up without regard to case (model_key)."""
+
+    def __new__(cls, models):
+        return super().__new__(cls, (model_key(m) for m in models))
+
+    def __contains__(self, model):
+        return super().__contains__(model_key(model))
+
+
 DRIVER = "qnap8528"
 PWM_MAX = 255
 # Rewrite the PWM periodically even if unchanged, in case something else
@@ -101,7 +134,7 @@ MIN_PWM_QM2 = 64
 # Fan groups that need a higher floor than MIN_PWM_CHASSIS: {model: {pwmN:
 # PWM}}. TVS-672XT: the owner found its drive fans (fan1-2) need PWM 77
 # to keep both spinning, while its CPU fans run at 20 (#21, 2026-12).
-GROUP_MIN_PWM = {"TVS-672XT": {"pwm1": 77}}
+GROUP_MIN_PWM = ModelTable({"TVS-672XT": {"pwm1": 77}})
 # The curve uses the median CPU temperature over this window, so short load
 # bursts do not spin the fan up while sustained load (more than half the
 # window) still does. The critical check uses raw values.
@@ -120,7 +153,7 @@ PLACEHOLDER_CHANNELS = 5
 # Ryzen's Tctl within a degree. The CPU is already a source of its own
 # (k10temp), with its own range; counted as a system temperature it ran
 # the fans at full speed at idle. On the TS-253D temp1 is a chassis sensor.
-EC_CPU_TEMP_MODELS = ("TS-877",)
+EC_CPU_TEMP_MODELS = ModelSet(("TS-877",))
 
 SOURCES = ("cpu", "system", "disk", "nvme")
 
@@ -141,10 +174,10 @@ PRESETS = {
     },
 }
 # Fan group names per model ({pwmN: label}). Other groups are "Fan group N".
-FAN_GROUP_LABELS = {
+FAN_GROUP_LABELS = ModelTable({
     "TS-877": {"pwm7": "CPU fans", "pwm1": "Case fans"},
     "TVS-672XT": {"pwm7": "CPU fans", "pwm1": "Case fans"},
-}
+})
 # Built-in fan sensor maps, measured on the box: {model: {sensor: (fan
 # groups, offset)}}. A sensor is "cpu", an EC sensor name ("temp7"),
 # "system" (every EC sensor not named), or a drive place: "hdd" (the drive
@@ -163,7 +196,7 @@ FAN_GROUP_LABELS = {
 # counts 15 C cooler. The owner's airflow layout (2026-12-13): the system
 # fans cool the 3.5" bays and the 2.5" SSD bays, the CPU fans the M.2 SATA
 # slots on the board.
-FAN_MAPS = {
+FAN_MAPS = ModelTable({
     "TS-877": {
         "cpu": (("pwm7",), 0),
         "temp7": (("pwm7",), 15),
@@ -183,7 +216,7 @@ FAN_MAPS = {
         "hdd": (("pwm1",), 0),
         "m2": (("pwm1",), 0),
     },
-}
+})
 # Drive place sensor ids, from the bay LED kinds (BAY_PORTS names).
 DRIVE_SENSORS = ("hdd", "ssd", "m2")
 LED_PLACE = {"hdd": "hdd", "ssd": "ssd", "m2ssd": "m2"}
@@ -193,7 +226,7 @@ MAX_SENSOR_OFFSET = 30
 # system sensors idle warmer than on the TS-253D the presets were tuned on:
 # the TS-877's temp7 idles at 34-36 C, which on Normal (30-45) alone asked
 # for 55 %.
-SYSTEM_RANGE_OFFSET = {"TS-877": 5}
+SYSTEM_RANGE_OFFSET = ModelTable({"TS-877": 5})
 # Above these temperatures the fans always run at full speed.
 # QM2 card slot sensors use the NVMe limits and curve. A sensor's map
 # offset counts against its limit too.
@@ -1024,7 +1057,7 @@ def qm2_slot_disks(card, swapped=False):
 # fall back to software blinking: one EC write every ~100 ms per LED, which
 # floods the EC lock that fan control also needs (e.g. TS-877: only its
 # M.2 LEDs blink in hardware). Bays there show present/error only.
-HW_ACTIVITY_BLINK_MODELS = ("TS-253D",)
+HW_ACTIVITY_BLINK_MODELS = ModelSet(("TS-253D",))
 
 # Bay LED -> the disk's SATA port, for models where bay N is not simply
 # ataN. ataN numbers depend on the order controllers are probed, so a port
@@ -1034,7 +1067,7 @@ HW_ACTIVITY_BLINK_MODELS = ("TS-253D",)
 # on the box, 2026-12-03. HDD bays 1-4 are on two ASMedia 106x controllers
 # and bays 5-6 on the AMD chipset, each pair in reverse port order; the
 # 2.5" SSD bays on a third ASMedia; the M.2 SATA slots on the chipset.
-BAY_PORTS = {
+BAY_PORTS = ModelTable({
     "TS-877": {
         "hdd1": ("0000:00:03.4", 2), "hdd2": ("0000:00:03.4", 1),
         "hdd3": ("0000:00:01.1", 2), "hdd4": ("0000:00:01.1", 1),
@@ -1042,17 +1075,17 @@ BAY_PORTS = {
         "ssd1": ("0000:00:03.3", 2), "ssd2": ("0000:00:03.3", 1),
         "m2ssd1": ("0000:00:01.3", 5), "m2ssd2": ("0000:00:01.3", 6),
     },
-}
+})
 # Bay LED -> SATA port number (ataN), for single-controller models where
 # bay N is not ataN. Physically checked by testers: TS-453D mini, bay 1 =
 # ata3 and bay 2 = ata4 (issue #9, danielcwilson; bays 3-4 follow the
 # driver's EC index, which matches the two checked bays); TVS-672XT, bay
 # 1 = ata6 to bay 6 = ata1 (issue #21, MaXGitteR).
-BAY_ATA = {
+BAY_ATA = ModelTable({
     "TS-453DMINI": {"hdd1": 3, "hdd2": 4, "hdd3": 1, "hdd4": 2},
     "TVS-672XT": {"hdd1": 6, "hdd2": 5, "hdd3": 4, "hdd4": 3, "hdd5": 2,
                   "hdd6": 1},
-}
+})
 
 # Bays with no green "present" LED in qnap8528 (no has_present in its
 # slot table, v1.28): the hardware lights green for a disk by itself, and
@@ -1060,7 +1093,7 @@ BAY_ATA = {
 # A healthy disk must be 0 there. {model: LED names}, or {model: {board
 # code: LED names}} where configs of one model differ.
 _HDD = tuple("hdd%d" % n for n in range(1, 13))
-GREEN_BY_HARDWARE = {
+GREEN_BY_HARDWARE = ModelTable({
     "HS-453DX": _HDD[:2], "QU605": _HDD[2:6], "TBS-453DX": ("m2ssd3",
                                                             "m2ssd4"),
     "TS-1264U": _HDD[:12],
@@ -1072,7 +1105,7 @@ GREEN_BY_HARDWARE = {
     "TS-466C": _HDD[:4], "TS-551": _HDD[:3], "TS-564": _HDD[:3],
     "TS-653B": _HDD[:4], "TS-664": _HDD[:6], "TS-864EU": _HDD[:8],
     "TS-873AEU": _HDD[:8], "TS-873AEU-RP": _HDD[:8],
-}
+})
 
 
 def green_by_hardware(model, mainboard=None):
@@ -1840,7 +1873,8 @@ class Buttons:
 # console on another model.
 # TVS-672XT: same LCD on ttyS1, reported working with the same commands
 # (issues #13 and #21, MaXGitteR); not yet run with qnapd.
-LCD_PORTS = {"TS-877": "/dev/ttyS1", "TVS-672XT": "/dev/ttyS1"}
+LCD_PORTS = ModelTable({"TS-877": "/dev/ttyS1",
+                        "TVS-672XT": "/dev/ttyS1"})
 LCD_WIDTH = 16
 
 

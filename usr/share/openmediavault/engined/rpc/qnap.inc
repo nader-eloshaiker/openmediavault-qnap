@@ -1082,7 +1082,12 @@ class OMVRpcServiceQnap extends \OMV\Rpc\ServiceAbstract
 				"This text is not a fan sensor map. Paste the full text that 'Copy map' gives."));
 		}
 		$model = $data['model'] ?? NULL;
-		if ($model !== $ctx['model'] && !$params['othermodel']) {
+		// Case does not count: a map copied while qnap8528 logged TS-453DMINI
+		// still fits a box where it logs TS-453Dmini.
+		$same = (is_string($model) && is_string($ctx['model'])) ?
+			strcasecmp($model, $ctx['model']) === 0 :
+			$model === $ctx['model'];
+		if (!$same && !$params['othermodel']) {
 			throw new \OMV\Exception(sprintf(gettext(
 				"This map is for a %s. This NAS is a %s. To use the map, select 'Use a map from a different model'."),
 				$model ?? gettext("unknown model"),
