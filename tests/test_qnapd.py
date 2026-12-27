@@ -295,7 +295,21 @@ class TestDaemon(FakeSysfs):
         self.assertEqual(qnapd.green_by_hardware("ts-464"),
                          qnapd.green_by_hardware("TS-464"))
         self.assertIsNone(qnapd.GROUP_MIN_PWM.get(None))
-        self.assertNotIn(None, qnapd.HW_ACTIVITY_BLINK_MODELS)
+        self.assertIsNone(qnapd.HW_ACTIVITY_BLINK.get(None))
+        self.assertEqual(qnapd.HW_ACTIVITY_BLINK.get("ts-453a"),
+                         ("hdd1", "hdd2"))
+
+    def test_fixed_ec_sensor_ignored(self):
+        # TS-453A (#77): EC temp8 always reads 100 C.
+        put(self.root, self.ec + "/temp6_input", "39000\n")
+        put(self.root, self.ec + "/temp8_input", "100000\n")
+        put(self.root, "identity.json", json.dumps({"model": "TS-453A"}))
+        names = [t[0] for t in qnapd.Hardware().system_temps()]
+        self.assertIn("temp6", names)
+        self.assertNotIn("temp8", names)
+        put(self.root, "identity.json", json.dumps({"model": "TS-253D"}))
+        self.assertIn("temp8", [t[0] for t in
+                                qnapd.Hardware().system_temps()])
 
     def test_component_sensor_counts_cooler(self):
         self.ts877()
@@ -1054,6 +1068,22 @@ class TestDiskLeds(FakeSysfs):
         leds.update({"sda"})
         leds.poll(now=3)
         self.assertEqual(self.hdd(1, "brightness"), "2")
+
+    def test_activity_blink_on_some_bays(self):
+        # TS-453A (#77): only bays 1-2 blink in hardware (has_active).
+        leds = qnapd.DiskLeds(bay_activity=("hdd2",))
+        leds.poll(now=0)
+        put(self.root, "devices/pci0000:00/0000:00:12.0/ata1/host0/"
+            "target0:0:0/0:0:0:0/block/sda/stat", "11 0 0 0 5 0 0 0 0 0 0")
+        leds.poll(now=0.25)
+        # Bay 1 is not in the list: it stays solid on I/O.
+        self.assertEqual((self.hdd(1, "trigger"), self.hdd(1, "brightness")),
+                         ("none", "1"))
+        self.assertTrue(leds.blinks("qnap8528::hdd2"))
+        self.assertFalse(leds.blinks("qnap8528::hdd1"))
+        self.assertFalse(qnapd.DiskLeds().blinks("qnap8528::hdd1"))
+        self.assertTrue(qnapd.DiskLeds(bay_activity=True)
+                        .blinks("qnap8528::hdd1"))
 
     def test_bays_without_a_green_led(self):
         # TS-464 (issue #67): no green LED to set; 1 would light red.

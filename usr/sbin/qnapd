@@ -148,6 +148,10 @@ PLAUSIBLE_TEMP = (5.0, 110.0)
 # temp8 and temp19-temp39 all read 17 C. A value shared by this many EC
 # channels is a placeholder, not a measurement.
 PLACEHOLDER_CHANNELS = 5
+# EC sensors that read a fixed value on their own, per model, measured on
+# the box. TS-453A: temp8 always reads 100 C; counted as a case sensor it
+# ran the fan at full speed (#77, gianlucasullazzo).
+EC_PLACEHOLDER_SENSORS = ModelTable({"TS-453A": ("temp8",)})
 # Models whose EC sensors 0-1 (temp1, temp2: qnap8528's "CPU" unit) carry
 # the CPU temperature, measured on the box: the TS-877's temp1 follows the
 # Ryzen's Tctl within a degree. The CPU is already a source of its own
@@ -630,6 +634,8 @@ class Hardware:
         temps = [t for t in self._temps(self.ec, "temp") if lo <= t[2] <= hi]
         if self.model() in EC_CPU_TEMP_MODELS:
             temps = [t for t in temps if t[0] not in ("temp1", "temp2")]
+        fixed = EC_PLACEHOLDER_SENSORS.get(self.model(), ())
+        temps = [t for t in temps if t[0] not in fixed]
         shared = collections.Counter(t[2] for t in temps)
         return [(name, "EC " + name, t) for name, _, t in temps
                 if shared[t] < PLACEHOLDER_CHANNELS]
@@ -1057,7 +1063,10 @@ def qm2_slot_disks(card, swapped=False):
 # fall back to software blinking: one EC write every ~100 ms per LED, which
 # floods the EC lock that fan control also needs (e.g. TS-877: only its
 # M.2 LEDs blink in hardware). Bays there show present/error only.
-HW_ACTIVITY_BLINK_MODELS = ModelSet(("TS-253D",))
+# {model: True for every bay, or the bay LED names that blink in hardware}.
+# TS-453A: only bays 1-2 have has_active; checked on the box (#77).
+HW_ACTIVITY_BLINK = ModelTable({"TS-253D": True,
+                                "TS-453A": ("hdd1", "hdd2")})
 
 # Bay LED -> the disk's SATA port, for models where bay N is not simply
 # ataN. ataN numbers depend on the order controllers are probed, so a port
@@ -1074,6 +1083,13 @@ BAY_PORTS = ModelTable({
         "hdd5": ("0000:00:01.3", 2), "hdd6": ("0000:00:01.3", 1),
         "ssd1": ("0000:00:03.3", 2), "ssd2": ("0000:00:03.3", 1),
         "m2ssd1": ("0000:00:01.3", 5), "m2ssd2": ("0000:00:01.3", 6),
+    },
+    # TS-453A (#77, gianlucasullazzo): bays 1-2 on the chipset SATA, bays
+    # 3-4 on one controller each behind two PCIe root ports. Checked on the
+    # box, except bay 3 (inferred: no disk in it).
+    "TS-453A": {
+        "hdd1": ("0000:00:13.0", 1), "hdd2": ("0000:00:13.0", 2),
+        "hdd3": ("0000:00:1c.0", 1), "hdd4": ("0000:00:1c.1", 1),
     },
 })
 # Bay LED -> SATA port number (ataN), for single-controller models where
@@ -1189,7 +1205,8 @@ class DiskLeds:
 
     def __init__(self, bay_activity=False, model=None, sleep_flash=False,
                  mainboard=None):
-        # Blink bays on I/O; only for HW_ACTIVITY_BLINK_MODELS (see there).
+        # Blink bays on I/O: True for every bay, or the bay LED names that
+        # blink in hardware (HW_ACTIVITY_BLINK, see there).
         self.bay_activity = bay_activity
         self.sleep_flash = sleep_flash
         # {disk: I/O count when it was last known to be asleep}
@@ -1363,6 +1380,12 @@ class DiskLeds:
         elif state == "locate":
             self.blink(red)
 
+    def blinks(self, led):
+        """True for a bay LED that may blink on I/O (bay_activity)."""
+        if self.bay_activity is True or not self.bay_activity:
+            return bool(self.bay_activity)
+        return os.path.basename(led).split("::")[-1] in self.bay_activity
+
     def red_only(self, led):
         """True for a bay LED whose green light the hardware drives."""
         return os.path.basename(led).split("::")[-1] in self.green_by_hw
@@ -1372,7 +1395,8 @@ class DiskLeds:
         locating = self.locating()
         for kind, leds, dev, slot in self.slots:
             state = self.state(dev, now, slot in locating)
-            if state == "active" and kind == "bay" and not self.bay_activity:
+            if state == "active" and kind == "bay" and \
+                    not self.blinks(leds[0]):
                 state = "on"
             # The software sleep flash would flash the red LED there.
             if state == "sleep" and kind == "bay" and self.red_only(leds[0]):
@@ -1873,8 +1897,11 @@ class Buttons:
 # console on another model.
 # TVS-672XT: same LCD on ttyS1, reported working with the same commands
 # (issues #13 and #21, MaXGitteR); not yet run with qnapd.
+# TS-453A: ttyS1, text, backlight timeout and button wake checked with
+# qnapd (#77, gianlucasullazzo).
 LCD_PORTS = ModelTable({"TS-877": "/dev/ttyS1",
-                        "TVS-672XT": "/dev/ttyS1"})
+                        "TVS-672XT": "/dev/ttyS1",
+                        "TS-453A": "/dev/ttyS1"})
 LCD_WIDTH = 16
 
 
@@ -2645,12 +2672,15 @@ class Daemon:
         self.disk_leds = None
         model = identity().get("model")
         if settings.leddisk:
-            self.disk_leds = DiskLeds(model in HW_ACTIVITY_BLINK_MODELS,
-                                      model, settings.ledsleep,
+            blink = HW_ACTIVITY_BLINK.get(model, False)
+            self.disk_leds = DiskLeds(blink, model, settings.ledsleep,
                                       identity().get("mainboard_model"))
-            if model not in HW_ACTIVITY_BLINK_MODELS:
+            if not blink:
                 log.info("Bay activity blink off: not verified to blink in "
                          "hardware on %s", model or "this model")
+            elif blink is not True:
+                log.info("Bay activity blink only on %s: the other bays "
+                         "do not blink in hardware", ", ".join(blink))
         # (last check, faulted disks, LED state, reasons), every diskinterval.
         self.storage = (None, set(), "ok", [])
         self.brightness = None  # Front panel brightness last written.
