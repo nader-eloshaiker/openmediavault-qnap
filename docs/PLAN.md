@@ -553,7 +553,7 @@ user, not just the LED. Options, in order of preference:
 - [x] Research the delta (2026-10-18): qnap8528 entry, fans, LEDs, LCD
       protocol, buzzer
 - [x] No software activity blink on models without EC hardware blink
-      (`HW_ACTIVITY_BLINK_MODELS`)
+      (`HW_ACTIVITY_BLINK`)
 - [x] `tools/hw/lcd-probe.py` to find the LCD port (queries only)
 - [ ] Install OMV 8 + qnap8528 on the TS-877; `model-test.py` report
 - [ ] LED walk: ssd/m2ssd discovery, bay → ATA port table, `ident`
