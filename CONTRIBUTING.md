@@ -56,8 +56,9 @@ pull request template lists the steps.
 
 ## Releases
 
-The maintainer adds the `debian/changelog` entry and pushes a `v<version>`
-tag; CI builds the package and publishes the GitHub release.
+release-please keeps a release pull request on `main`; merging it tags
+`v<version>`, and CI builds the package and publishes the GitHub release
+([docs/build-and-release.md](docs/build-and-release.md)).
 
 ## Code of conduct
 

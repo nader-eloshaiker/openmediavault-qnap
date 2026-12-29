@@ -19,4 +19,10 @@ Rules:
 - Migrations are idempotent (`omv_config_exists` before
   `omv_config_add_key`).
 - Build with `make docker-deb`; inspect contents with `dpkg-deb -c`.
-- Changelog entries and commit messages carry no tool attribution.
+- Releases come from release-please (`docs/build-and-release.md`,
+  "Releasing"): never bump the version, write a `debian/changelog` entry
+  or push a tag by hand. `tools/release-changelog.py` writes the entry on
+  the release pull request `chore: release <version>`; merging it, with
+  the owner's OK, releases. Pull request titles are conventional commits.
+- Changelog entries carry no tool attribution; commits carry only the
+  `Assisted-by:` trailer of AGENTS.md rule 1.

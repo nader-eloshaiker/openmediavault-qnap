@@ -26,14 +26,30 @@ unsure.
    `zpool status`; never `drivetemp`.
 5. **Fail safe**: stopped or crashed daemon → chassis fans full speed.
 6. **Versions are PEP 440** (`8.0.N`; major = OMV major; no `~`). New
-   config fields need a version bump and a confdb migration. Defaults live
-   only in the datamodel.
+   config fields need a confdb migration named after the next version
+   (the version in `.release-please-manifest.json` plus one in the last
+   place); release-please makes the version bump. Defaults live only in
+   the datamodel.
 7. **Hardware actions need the owner's consent** (stalling fans, killing the
    daemon, reboots, EC power settings). Agents never type passwords.
 8. Run `make test` before every build; use `set -o pipefail` when piping it.
 9. **Changes reach `main` only through a pull request.** Work on a branch,
    open a pull request and let CI pass. Never push to `main` directly; the
    ruleset refuses it.
+10. **Releases come from release-please**
+    ([docs/build-and-release.md](docs/build-and-release.md)). Title
+    every pull request as a conventional commit (`feat:`, `fix(scope):`,
+    `docs:`, `test:`, `ci:`, `chore:` ...): it is squash-merged under
+    that title, and the CI job `pr-title` refuses any other. Only
+    `feat:` and `fix:` (and `perf:`, `revert:`) make a release, and
+    their titles become the release notes, so write them for the NAS
+    owner; give a change that leaves the installed package as it was
+    another type. Never bump the version, write `CHANGELOG.md` or a
+    `debian/changelog` entry, edit `.release-please-manifest.json` or
+    `version.txt`, or push a tag by hand: release-please's pull request
+    `chore: release <version>` carries all of them, and merging it
+    releases, with the owner's OK. CI releases only a tag on a commit of
+    `main`.
 
 ## Commands
 
@@ -53,6 +69,7 @@ make deploy NAS=root@NAS_HOST  # install on a test NAS over SSH
 | Model test reports, other QNAP models | `docs/testing/model-testing.md`, `docs/hardware/models.md` | qnap-hardware | — |
 | New setting or UI page, RPC, salt, graphs | `docs/omv-integration.md`, `docs/reference/omv-plugin-conventions.md` | omv-integration | add-setting |
 | Packaging, versions, migrations, postinst | `docs/build-and-release.md` | packaging | build-and-test |
+| Releasing (release-please, the release pull request) | `docs/build-and-release.md`, "Releasing" | packaging | — |
 | Deploy to a NAS, test on hardware | `docs/testing/hardware-testing.md` | qnap-hardware | deploy-to-nas, hardware-test |
 | Check the web UI | `docs/testing/ui-validation.md` | ui-validator | validate-ui |
 | Roadmap, priorities, open questions | `docs/PLAN.md` | — | — |

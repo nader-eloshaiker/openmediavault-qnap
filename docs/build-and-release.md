@@ -35,8 +35,9 @@ failing `make test` will not stop the build.
   file name with Python `packaging.version`; `7.0~alpha2` failed every
   upgrade with "No valid version". `TestPackaging` in `tests/test_qnapd.py`
   enforces this.
-- Bump the version (new `debian/changelog` entry) whenever a release adds
-  config fields, and add a migration for them.
+- Every release raises the version (release-please, see "Releasing"). A
+  release that adds config fields also needs a migration for them, named
+  after that version.
 
 ## Config migrations
 
