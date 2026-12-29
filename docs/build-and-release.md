@@ -88,27 +88,58 @@ brings nothing for an `Architecture: all` package. Keep `__pycache__` out of
 
 ## Releasing
 
-1. Changelog entry, version bump, migration if needed.
-2. `make test`, the extra checks, `make docker-deb`.
-3. Deploy to a test NAS and run the relevant parts of
-   [testing/hardware-testing.md](testing/hardware-testing.md).
-4. Tick the items in PLAN.md, commit, push, then
-   `git tag v<version> && git push origin v<version>`. CI checks the tag
-   matches `debian/changelog`, builds, and publishes the GitHub release
-   with the .deb and the driver packages (`qnap8528-dkms`, `qm2mod-dkms`,
-   from `drivers/`; see [dependencies.md](dependencies.md)); the notes are
-   the changelog entry plus the driver versions. The release job then
-   starts the Pages workflow on `main`, which rebuilds the apt repository
-   from the new release. Check that
-   `https://nader-eloshaiker.github.io/openmediavault-qnap/apt/Packages` lists
-   the new version a few minutes later.
+Releases come from `main` through release-please (owner, 2026-12-29).
 
-`debian/changelog` is the single source of the version (migrations are
-named after it when the feature is written), so releases are tag-driven
-rather than generated from commit messages.
+1. **Title every pull request as a conventional commit.** It is
+   squash-merged under its title, and that title is what release-please
+   reads; the CI job `pr-title` refuses any other.
+   - `feat:` and `fix:` go in the release notes, so write them for the NAS
+     owner: "fix(ts-453a): the front LCD works", not "8.0.32: TS-453A".
+     `perf:` and `revert:` are listed too. Thank a tester in the title or
+     edit the entry on the release pull request.
+   - `docs:`, `test:`, `build:`, `ci:`, `refactor:`, `style:` and `chore:`
+     are left out.
+2. **release-please keeps the release pull request.** After each push to
+   `main`, `release-please.yml` opens or updates `chore: release <version>`.
+   Every release raises the last number (`always-bump-patch`): 8.0.32 is
+   followed by 8.0.33, whatever the commits. It holds the version
+   (`.release-please-manifest.json`, `version.txt`), the notes
+   (`CHANGELOG.md`) and the `debian/changelog` entry, which the workflow
+   writes on the pull request's branch with `tools/release-changelog.py`,
+   dated never earlier than the entry before it. Edit the entry's words on
+   that branch just before merging if they need it: release-please rewrites
+   the branch whenever `main` moves.
+3. **Before merging it:** `make test`, the extra checks and
+   `make docker-deb`; deploy the pull request's build to a test NAS and run
+   the relevant parts of [testing/hardware-testing.md](testing/hardware-testing.md);
+   tick the items in PLAN.md.
+4. **Merge the release pull request.** release-please tags the merge
+   commit `v<version>` and creates a **draft** release. The tag runs CI: it
+   checks the tag matches `debian/changelog`, builds, adds the .deb and the
+   driver packages (`qnap8528-dkms`, `qm2mod-dkms`, from `drivers/`; see
+   [dependencies.md](dependencies.md)) to the draft with the notes (the
+   changelog entry plus the driver versions), and publishes it. The release
+   job then starts the Pages workflow on `main`, which rebuilds the apt
+   repository from the new release. Check that
+   `https://nader-eloshaiker.github.io/openmediavault-qnap/apt/Packages`
+   lists the new version a few minutes later. If the tag's CI run does not
+   start, run `gh workflow run ci.yml --ref v<version>`.
 
-Commit messages: imperative subject, a body explaining why; no tool
-attribution trailers.
+`debian/changelog` still names the version, and migrations are named after
+it: the next version is always the current one plus one in the last place,
+so a feature that adds config fields names its migration after the version
+in `.release-please-manifest.json` plus one.
+
+release-please runs with the secret `RELEASE_PLEASE_TOKEN`, a fine-grained
+personal access token of the owner for this repository, with **Contents**
+and **Pull requests** set to read and write. The workflow token cannot do
+it: a pull request it opens runs no checks, so `build` never passes, and
+only an admin may create a `v*` tag (ruleset "release tags"). Without the
+secret the workflow does nothing, and a tag pushed by an admin still
+releases as before (then bump `.release-please-manifest.json` to match).
+
+Commit messages: imperative subject, a body explaining why, and the
+`Assisted-by:` trailer of AGENTS.md rule 1 where it applies.
 
 ## Install script and apt repository
 
