@@ -22,9 +22,14 @@ make docker-deb   # build the .deb in Docker (any OS)
   and lintian on every pull request. Workflows from first-time
   contributors start once the maintainer approves them.
 - Only `qnapd` writes to hardware, and nothing may wake sleeping disks.
-- New config fields need a version bump in `debian/changelog` and a confdb
-  migration ([docs/build-and-release.md](docs/build-and-release.md)).
+- New config fields need a confdb migration, named after the next version
+  ([docs/build-and-release.md](docs/build-and-release.md)); release-please
+  makes the version bump.
   Versions are PEP 440: `8.0.N`.
+- Title the pull request as a [conventional commit](https://www.conventionalcommits.org)
+  (`feat: ...`, `fix(fans): ...`, `docs: ...`, `chore: ...`). It is squash-merged under that
+  title and release-please writes the release notes from it, so write `feat` and `fix` titles
+  for the NAS owner. CI checks the title.
 - Commit messages: an imperative subject, and a body explaining why.
 - `main` is protected: every change reaches it through a pull request
   from a branch, including the maintainer's, and CI must pass first.
