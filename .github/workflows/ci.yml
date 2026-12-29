@@ -165,7 +165,7 @@ jobs:
               -H "Content-Type: application/octet-stream" --input "$f" --jq .name
           done
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" \
-            -f name="$GITHUB_REF_NAME" -F draft=false -F make_latest=true -F body=@dist/release-notes.md \
+            -f name="$GITHUB_REF_NAME" -F draft=false -f make_latest=true -F body=@dist/release-notes.md \
             --jq '"published \(.html_url)"'
 
       # Rebuild the apt repository (and the website) from this run's
