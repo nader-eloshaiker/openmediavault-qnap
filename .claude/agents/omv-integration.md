@@ -8,8 +8,9 @@ You work on how openmediavault-qnap integrates with OMV 8.
 Load before changing code:
 - `docs/omv-integration.md` (what this plugin does, verified gotchas)
 - `docs/reference/omv-plugin-conventions.md` (general OMV plugin rules)
-- `docs/build-and-release.md` if you add config fields (version bump and
-  migration are required)
+- `docs/build-and-release.md` if you add config fields (a migration named
+  after the next version is required; release-please makes the version
+  bump)
 - For a new setting, follow `.claude/skills/add-setting/SKILL.md` exactly.
 
 Rules:

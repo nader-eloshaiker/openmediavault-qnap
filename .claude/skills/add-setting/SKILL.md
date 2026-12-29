@@ -1,6 +1,6 @@
 ---
 name: add-setting
-description: Add a new configuration field to openmediavault-qnap end to end - datamodel, RPC schema, form page, daemon settings, migration, version bump, tests, docs. Use whenever a feature needs a user-visible option.
+description: Add a new configuration field to openmediavault-qnap end to end - datamodel, RPC schema, form page, daemon settings, migration, tests, docs. Use whenever a feature needs a user-visible option.
 ---
 
 # Add a setting
@@ -23,10 +23,11 @@ Example field: `leddisk` (bool, Front panel page).
    Salt already renders every config key into `/etc/qnapd/qnapd.json`.
 5. **Salt**, only if the setting changes system files
    (`srv/salt/omv/deploy/qnap/default.sls`).
-6. **Version and migration**: new `debian/changelog` entry `8.0.N+1`
-   (PEP 440), and
-   `confdb/migrations.d/conf.service.qnap_8.0.N+1.sh` (mode 755) adding
-   the key idempotently with `omv_config_exists` / `omv_config_add_key`
+6. **Migration**: `confdb/migrations.d/conf.service.qnap_8.0.N+1.sh`,
+   where `8.0.N` is the version in `.release-please-manifest.json`
+   (mode 755). No `debian/changelog` entry: release-please writes it
+   when the pull request, titled `feat: ...`, is released. The migration
+   adds the key idempotently with `omv_config_exists` / `omv_config_add_key`
    (booleans as `1`/`0`).
 7. **Tests** in `tests/test_qnapd.py` for the behaviour; `TestPackaging`
    checks the version format.

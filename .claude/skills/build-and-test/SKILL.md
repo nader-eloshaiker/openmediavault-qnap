@@ -23,8 +23,9 @@ Run from the repository root. Stop at the first failure and fix it.
    ```
    The .deb lands in `dist/`. To inspect: `dpkg-deb -c dist/*.deb` (in a
    Debian container on macOS).
-4. If you added config fields: version bumped in `debian/changelog`
-   (PEP 440, digits and dots only) and a migration added; see
-   `docs/build-and-release.md`.
+4. If you added config fields: a migration named after the next version
+   (the version in `.release-please-manifest.json` plus one in the last
+   place); see `docs/build-and-release.md`. Never a hand-written
+   `debian/changelog` entry: release-please writes it.
 
 Report the test count and result, and the built file name.
