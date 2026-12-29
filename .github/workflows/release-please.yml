@@ -50,17 +50,26 @@ jobs:
 
       # release-please has no Debian updater: write the entry on the pull request's branch. A push
       # with the owner's token runs the checks on that commit, so `build` gates the merge as usual.
-      - name: Check out the release pull request
+      # The branch is read here, not with fromJSON in a later step: a skipped step still evaluates
+      # its env, and fromJSON of an empty output fails the run.
+      - name: Release pull request
+        id: pr
         if: steps.release.outputs.pr != ''
+        env:
+          PR: ${{ steps.release.outputs.pr }}
+        run: echo "branch=$(jq -r .headBranchName <<< "$PR")" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the release pull request
+        if: steps.pr.outputs.branch != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          ref: ${{ steps.pr.outputs.branch }}
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
 
       - name: debian/changelog entry
-        if: steps.release.outputs.pr != ''
+        if: steps.pr.outputs.branch != ''
         env:
-          BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
         run: |
           python3 tools/release-changelog.py
           if git diff --quiet -- debian/changelog; then
