@@ -138,6 +138,12 @@ only an admin may create a `v*` tag (ruleset "release tags"). Without the
 secret the workflow does nothing, and a tag pushed by an admin still
 releases as before (then bump `.release-please-manifest.json` to match).
 
+A release is made only from a commit on main. The release job stops on a tag
+anywhere else, and Pages signs a release only if its tag is on main and CI
+uploaded every file. So even this token, which acts as an admin, cannot get
+its own code released or signed. The token has no expiry date: these checks,
+not an expiry, limit what a stolen token can do.
+
 Commit messages: imperative subject, a body explaining why, and the
 `Assisted-by:` trailer of AGENTS.md rule 1 where it applies.
 
