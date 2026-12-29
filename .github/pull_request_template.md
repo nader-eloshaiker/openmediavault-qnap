@@ -11,8 +11,10 @@ serial numbers. -->
 ## Checklist
 
 - [ ] `make test` passes
-- [ ] New config fields: version bumped in `debian/changelog` and a confdb
-      migration added (see `docs/build-and-release.md`)
+- [ ] The title is a conventional commit (`feat:`, `fix:`, `docs:`, ...);
+      `feat` and `fix` titles are the release notes
+- [ ] New config fields: a confdb migration named after the next version
+      (see `docs/build-and-release.md`)
 - [ ] Hardware writes only from `qnapd`; nothing wakes sleeping disks
 - [ ] Docs updated if behaviour changed
 
