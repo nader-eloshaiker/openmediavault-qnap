@@ -17,7 +17,7 @@ statistics, for the graphs).
 
 | Driver | Source | Provides | Notes |
 |-|-|-|-|
-| `qnap8528` | <https://github.com/0xGiddi/qnap8528> (GPL-2.0-or-later) | EC hwmon (fans, temps, PWM), LEDs, VPD/EC sysfs, buttons input | Packaged: 1.30. `skip_hw_check=true` only if dmesg shows the chip check failing |
+| `qnap8528` | <https://github.com/0xGiddi/qnap8528> (GPL-2.0-or-later) | EC hwmon (fans, temps, PWM), LEDs, VPD/EC sysfs, buttons input | Packaged: 1.31. `skip_hw_check=true` only if dmesg shows the chip check failing |
 | `qm2mod` | <https://github.com/0xGiddi/qnap-qm2> (GPL-2.0) | QM2 card hwmon (`qm2`), slot LEDs, `model/serial/pic_version/fan_default` | Packaged: 1.2. Needs `i2c-algo-bit`. Not for QM2-2S10G1TB02 |
 | `ledtrig-timer` | in-tree | `timer` LED trigger for blinking | A module on Debian/Proxmox kernels; `qnapd.service` loads it |
 | `coretemp` / `k10temp`, `nvme` | in-tree | CPU and NVMe temperatures | |
@@ -48,9 +48,9 @@ Interfaces the plugin relies on: [reference/qnap8528.md](reference/qnap8528.md)
 
 ## Upstream requests worth making
 
-- qnap8528: export the detected model in sysfs (we parse the kernel log);
-  fix the source comment that swaps `BTN_1`/`BTN_2` (the README is right,
-  verified on a TS-253D); add a LICENSE file.
+- qnap8528: none open. Done upstream: the model in sysfs (`model_name`,
+  1.31), the swapped `BTN_1`/`BTN_2` names (1.30), a LICENSE file, and a
+  Debian package in CI (qnap8528#63).
 - qnap-qm2: add a LICENSE file; expose the slot `swap` flag in sysfs.
 
 ## Build-time

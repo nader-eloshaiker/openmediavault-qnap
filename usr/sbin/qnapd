@@ -66,8 +66,9 @@ CPUINFO_FILE = "/proc/cpuinfo"
 MODULES_DIR = os.environ.get("QNAPD_MODULES_DIR", "/lib/modules")
 DRIVERS_DIR = os.environ.get("QNAPD_DRIVERS_DIR",
                              "/usr/share/openmediavault-qnap/drivers")
-# qnap8528 logs the model it matched ("device model is TS-253D") but does
-# not export it in sysfs. dmesg first; the journal if the ring buffer wrapped.
+# qnap8528 1.31 and later export the model it matched in sysfs (model_name).
+# Older versions only log it ("device model is TS-253D"): dmesg first, then
+# the journal if the ring buffer wrapped.
 KERNEL_LOG_COMMANDS = (["dmesg"],
                        ["journalctl", "-k", "-b", "--no-pager", "-o", "cat"])
 # Driver messages are matched only at the start of a log line (after
@@ -77,8 +78,8 @@ KERNEL_LOG_LINE = r"^(?:\[[^\]\n]*\] *)?"
 
 def model_key(model):
     """The key of a model in the per-model tables: upper case. qnap8528
-    logs names in upper case today (TS-453DMINI); its maintainer plans
-    to log them as QNAP writes them (TS-453Dmini)."""
+    1.30 and earlier give names in upper case (TS-453DMINI); 1.31 and
+    later give them as QNAP writes them (TS-453Dmini)."""
     return model.upper() if isinstance(model, str) else model
 
 
@@ -3255,9 +3256,14 @@ def cmd_status(args):
 
 
 def detected_model():
-    """The model qnap8528 matched at load time, from the kernel log. A
-    match on the board and backplane logs "..., device model is X"; a
-    match on the board alone logs "Device model is X" (issue #9)."""
+    """The model qnap8528 matched at load time. qnap8528 1.31 and later
+    give it in sysfs (model_name). Older versions only log it: a match on
+    the board and backplane logs "..., device model is X", a match on the
+    board alone "Device model is X" (issue #9). A board that several
+    models share gives all their names, such as "QuCPE-7010/7012"."""
+    model = read(sysfs("devices", "platform", DRIVER, "model_name"))
+    if model:
+        return model
     for cmd in KERNEL_LOG_COMMANDS:
         try:
             out = subprocess.run(cmd, capture_output=True, text=True,
