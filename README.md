@@ -114,7 +114,8 @@ The story behind it, for QNAP owners thinking about leaving QTS:
 - Hysteresis, CPU spike smoothing, critical-temperature override,
   fan-failure detection and PWM read-back checks.
 - Fail safe: if the daemon stops, crashes or hangs (a systemd watchdog
-  catches a stuck disk check), the case fans go to full speed.
+  catches a stuck disk check), the case fans go to full speed. If one
+  fan stops, the other fans run at full speed until it works again.
 - Models with more than one fan group get a curve per group. On the
   TS-877 the CPU fans follow the processor and the case fans follow
   the case sensors, with the disks driving both.
@@ -139,7 +140,7 @@ The story behind it, for QNAP owners thinking about leaving QTS:
 - Front panel brightness with an optional night schedule.
 - USB LED feedback for USB Copy.
 
-**Front LCD** (TS-877)
+**Front LCD** (TS-877, TS-453A)
 - Pages for the name and status, temperatures, fan speeds, CPU and
   memory use, GPU use (NVIDIA or AMD), each pool, the IP address, disk
   temperatures by bay, date and time, uptime and versions. Pick which
