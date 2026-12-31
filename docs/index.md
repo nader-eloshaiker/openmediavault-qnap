@@ -51,7 +51,7 @@ the way it did under QTS. No command line needed.
   pool fails, using OMV's own notifications.
 - ✅ **QM2 expansion cards.** The card's fan follows its NVMe temperatures,
   and its slot lights work.
-- ✅ **The front LCD** on models that have one (TS-877): name and status,
+- ✅ **The front LCD** on models that have one (TS-877, TS-453A): name and status,
   temperatures, fans, CPU, memory and GPU use, pools and the IP address.
   You pick the pages and when it turns off, and the two buttons page
   through it.
@@ -62,7 +62,13 @@ See the [full feature list and screenshots](https://github.com/nader-eloshaiker/
 
 ## What's new
 
-*December 2026.* **8.0.31**: when a fan stops, every other fan now runs
+*December 2026.* **8.0.32** adds the TS-453A. Its front LCD works, the
+bay lights follow the right disks, and bays 1 and 2 blink on disk
+activity. The plugin also ignores one controller sensor that always reads
+100 °C on this model and kept the fan at full speed. gianlucasullazzo
+worked it out and tested it on the box ([#77](https://github.com/nader-eloshaiker/openmediavault-qnap/issues/77)).
+
+**8.0.31**: when a fan stops, every other fan now runs
 at full speed until it works again. Before, the plugin only beeped, set
 the status light to red and sent an email, and that still happens. The
 idea came from MaXGitteR ([#21](https://github.com/nader-eloshaiker/openmediavault-qnap/issues/21)).
@@ -179,8 +185,8 @@ plugin is built on the open source
 well over a hundred Intel and AMD based QNAP models, for example the
 TS-251D, TS-451D, TS-453D, TS-464, TS-473A, TS-673A, TS-873A and many
 TVS models. The plugin finds your hardware on its own, so these
-should work. Owners have also reported on a TS-453D mini, TS-464 and
-TVS-672XT, and their fixes are in 8.0.27.
+should work. Owners have also reported on a TS-453A, TS-453D mini,
+TS-464 and TVS-672XT, and their fixes are in 8.0.27 to 8.0.32.
 [Tested models](hardware/models.md) lists what has been checked.
 
 If you try it on another model, a short
@@ -191,6 +197,7 @@ models are not on the driver's list.
 
 The plugin is designed to fail safe. If its service stops or crashes, the
 case fans go to **full speed**, so the NAS is loud but never too hot.
+If one fan stops, the other fans run at full speed until it works again.
 It also watches for a stopped fan and for temperatures that get too high,
 and emails you. It only uses the open source drivers and never runs
 QNAP's own programs.
