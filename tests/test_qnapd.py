@@ -2117,6 +2117,20 @@ class TestInfo(FakeSysfs):
         with open(qnapd.IDENTITY_FILE) as f:
             self.assertEqual(json.load(f)["model"], "TS-453DMINI")
 
+    def test_model_from_sysfs_before_the_log(self):
+        # qnap8528 1.31 exports model_name (no trailing newline).
+        put(self.root, "kmsg", "[ 7.6] qnap8528 @ qnap8528_find_config: "
+            "Device model is TS-453DMINI\n")
+        qnapd.KERNEL_LOG_COMMANDS = (["cat", os.path.join(self.root,
+                                                          "kmsg")],)
+        put(self.root, "devices/platform/qnap8528/model_name", "TS-453Dmini")
+        self.assertEqual(qnapd.detected_model(), "TS-453Dmini")
+        # Its letter case still finds the model's settings.
+        self.assertIn(qnapd.detected_model(), qnapd.BAY_ATA)
+        # An empty file (or none, before 1.31) falls back to the log.
+        put(self.root, "devices/platform/qnap8528/model_name", "")
+        self.assertEqual(qnapd.detected_model(), "TS-453DMINI")
+
     def test_header_target_on_a_backports_kernel(self):
         put(self.root, "os-release", 'NAME="Debian"\nVERSION_CODENAME=trixie\n')
         qnapd.OS_RELEASE_FILE = os.path.join(self.root, "os-release")

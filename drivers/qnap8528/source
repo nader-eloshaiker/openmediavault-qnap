@@ -1,8 +1,8 @@
 # Upstream release packaged as qnap8528-dkms. To update: change VERSION and
 # COMMIT to the new tag, reset REVISION to 1, run make drivers.
 REPO=https://github.com/0xGiddi/qnap8528
-VERSION=1.30
-COMMIT=206badac1b11e5f84956009f73f98fb003335f01
+VERSION=1.31
+COMMIT=3caa8984e674cd1bd0b73c6790cc7c24c23703de
 REVISION=1
 LICENSE=GPL-2.0-or-later
 SUMMARY="QNAP IT8528 embedded controller driver (DKMS)"
