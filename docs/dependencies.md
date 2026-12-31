@@ -52,6 +52,8 @@ Interfaces the plugin relies on: [reference/qnap8528.md](reference/qnap8528.md)
   1.31), the swapped `BTN_1`/`BTN_2` names (1.30), a LICENSE file, and a
   Debian package in CI (qnap8528#63).
 - qnap-qm2: add a LICENSE file; expose the slot `swap` flag in sysfs.
+  Done upstream: a Debian package in CI (qnap-qm2#2), from the next
+  release on.
 
 ## Build-time
 
