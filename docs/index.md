@@ -46,7 +46,7 @@ the way it did under QTS. No command line needed.
   cleanly, or make the USB Copy and Reset buttons run an OMV task.
   Optional QTS-style beeps at boot and on problems.
 - ✅ **See what's happening.** Live fan and temperature status, dashboard
-  gauges, history graphs by hour, day, week, month and year.
+  gauges and live charts, history graphs by hour, day, week, month and year.
 - ✅ **Email alerts** when a fan stops, something overheats or a disk or
   pool fails, using OMV's own notifications.
 - ✅ **QM2 expansion cards.** The card's fan follows its NVMe temperatures,
@@ -61,6 +61,15 @@ the way it did under QTS. No command line needed.
 See the [full feature list and screenshots](https://github.com/nader-eloshaiker/openmediavault-qnap#features).
 
 ## What's new
+
+*January 2027.* **8.0.34** adds two live charts to the dashboard: your
+temperatures (processor, case, disks, SSDs) and the fan power, over the
+last 10 minutes. Turn them on under the dashboard settings, where they
+are called "QNAP live temperatures" and "QNAP live fan power". They also
+work in Atrium UI. This version needs OpenMediaVault 8.10 or later, so
+update OMV first if you are on an older 8.x.
+
+![Live temperature and fan power charts on the OMV dashboard](images/dashboard-live.jpg)
 
 *December 2026.* **8.0.32** adds the TS-453A. Its front LCD works, the
 bay lights follow the right disks, and bays 1 and 2 blink on disk
@@ -131,7 +140,7 @@ Install the plugin **once**, with one of the two ways below. After that,
 every new version arrives in **System › Update Management** on its own,
 like any other OMV update. You never need to download it again.
 
-You need OpenMediaVault 8 already installed on your QNAP. If you are still
+You need OpenMediaVault 8.10 or later already installed on your QNAP. If you are still
 on QTS, start with a guide:
 
 - **[Simpler models](guide/qts-to-omv.md)** (TS-253D, TS-251D, TS-453D and
