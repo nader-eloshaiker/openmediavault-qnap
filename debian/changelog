@@ -1,3 +1,10 @@
+openmediavault-qnap (8.0.34) stable; urgency=low
+
+  * Live dashboard charts for temperatures and fan power (needs OMV 8.10.0
+    or later) (#90).
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Sat, 02 Jan 2027 07:01:11 +0000
+
 openmediavault-qnap (8.0.33) stable; urgency=low
 
   * Qnap8528 1.31 driver, with the model read from it (#87).
