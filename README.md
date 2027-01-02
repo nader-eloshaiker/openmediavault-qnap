@@ -27,7 +27,7 @@ no command line needed:
 - ✅ **Working LEDs**: status light, disk bay lights, locate a disk, front
   panel brightness.
 - ✅ **Buttons and beeps**: USB Copy and Reset buttons, QTS-style beeps.
-- ✅ **Temperature graphs, dashboard gauges and email alerts.**
+- ✅ **Temperature graphs, live dashboard charts, gauges and email alerts.**
 - ✅ **QM2 expansion cards** (M.2 NVMe) with their own fan and slot lights.
 
 It is free and open source (GPL), built on the open source
@@ -164,8 +164,9 @@ The story behind it, for QNAP owners thinking about leaving QTS:
 - Status page (fans, duty, every temperature, storage health) and a Disks
   page (bays, QM2 slots, devices, LED state).
 - Dashboard: an overview widget with the same bars, a fans and
-  temperatures grid, a device widget, history graphs and round gauges
-  for fan duty and CPU, system, disk and SSD temperatures.
+  temperatures grid, a device widget, history graphs, round gauges
+  for fan duty and CPU, system, disk and SSD temperatures, and live
+  charts of the temperatures and the fan power over the last 10 minutes.
 - Performance graphs (Diagnostics › Performance statistics › QNAP):
   temperatures, fan speed and fan duty, by hour, day, week, month and year.
 - Fault emails through OMV's own notifications ("QNAP hardware" event):
@@ -200,13 +201,13 @@ blurred.
 | ![Drivers](docs/images/drivers.jpg) Drivers | ![Device widget](docs/images/dashboard-device.jpg) Device widget |
 | ![System: processor and memory](docs/images/system-memory.jpg) System › Processor and memory | ![System: expansion](docs/images/system.jpg) System › Expansion |
 | ![Temperature graphs](docs/images/graphs-temperatures.jpg) Temperature graphs | ![Fan speed graphs](docs/images/graphs-fan-speed.jpg) Fan speed graphs |
-| ![Notification events](docs/images/notifications.jpg) Notification events | |
+| ![Notification events](docs/images/notifications.jpg) Notification events | ![Live charts](docs/images/dashboard-live.jpg) Live dashboard charts |
 
 <img src="docs/images/navbar.jpg" alt="Navigation" width="180"> Navigation
 
 ## Requirements
 
-- OpenMediaVault 8 (Debian 13), tested on a TS-253D and a TS-877. OMV 7
+- OpenMediaVault 8.10 or later (Debian 13), tested on a TS-253D and a TS-877. OMV 7
   is not supported (it would need a separate 7.x release line).
 - Headers for the running kernel, so DKMS can build the drivers. The
   plugin's Drivers page shows whether they are installed and installs them
