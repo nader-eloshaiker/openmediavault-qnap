@@ -166,7 +166,8 @@ The story behind it, for QNAP owners thinking about leaving QTS:
 - Dashboard: an overview widget with the same bars, a fans and
   temperatures grid, a device widget, history graphs, round gauges
   for fan duty and CPU, system, disk and SSD temperatures, and live
-  charts of the temperatures and the fan power over the last 10 minutes.
+  charts of the temperatures, the case fan power and the QM2 fan power
+  over the last 10 minutes.
 - Performance graphs (Diagnostics › Performance statistics › QNAP):
   temperatures, fan speed and fan duty, by hour, day, week, month and year.
 - Fault emails through OMV's own notifications ("QNAP hardware" event):

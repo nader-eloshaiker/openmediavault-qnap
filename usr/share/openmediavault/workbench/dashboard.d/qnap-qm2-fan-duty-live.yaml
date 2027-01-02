@@ -1,0 +1,25 @@
+version: "1.0"
+type: dashboard-widget
+data:
+  id: 722f2948-70ae-45e2-aaa6-b5de93968c55
+  type: livechart
+  title: _("QNAP live QM2 fan power")
+  description: _("The live power that the plugin gives to the QM2 card fan. Only for a NAS with a QM2 card.")
+  reloadPeriod: 10000
+  permissions:
+    role:
+      - admin
+  dataSource:
+    kind: request
+    service: Qnap
+    method: getGauges
+  livechart:
+    series:
+      - prop: qm2duty
+        label: _("QM2 fan")
+    chart:
+      window: 600
+      min: 0
+      max: 100
+      ticks:
+        value: '{{ value | tofixed(0) }} %'
