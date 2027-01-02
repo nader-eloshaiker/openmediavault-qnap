@@ -1,3 +1,10 @@
+openmediavault-qnap (8.0.35) stable; urgency=low
+
+  * Move the QM2 fan to its own live chart, so a NAS without a QM2 card has
+    no empty line (#94).
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Sat, 02 Jan 2027 11:18:13 +0000
+
 openmediavault-qnap (8.0.34) stable; urgency=low
 
   * Live dashboard charts for temperatures and fan power (needs OMV 8.10.0
