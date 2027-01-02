@@ -1,0 +1,30 @@
+version: "1.0"
+type: dashboard-widget
+data:
+  id: b834c533-30d1-4331-8f91-bacd29a64b5d
+  type: livechart
+  title: _("QNAP live temperatures")
+  description: _("The live processor, case, hard disk and SSD temperatures. The plugin does not read disks that are asleep.")
+  reloadPeriod: 10000
+  permissions:
+    role:
+      - admin
+  dataSource:
+    kind: request
+    service: Qnap
+    method: getGauges
+  livechart:
+    series:
+      - prop: cpu
+        label: _("Processor")
+      - prop: system
+        label: _("Case")
+      - prop: disk
+        label: _("Disk")
+      - prop: nvme
+        label: _("SSD")
+    chart:
+      window: 600
+      min: 0
+      ticks:
+        value: '{{ value | tofixed(0) }} °C'

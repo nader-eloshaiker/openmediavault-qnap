@@ -22,7 +22,7 @@ collectd/RRD graphs and salt-generated workbench files.
 
 | Path | Role |
 |-|-|
-| `debian/control` | `Architecture: all`, `XB-Plugin-Section`, `Depends: openmediavault (>= 8)`, `Build-Depends: debhelper-compat (= 13)` |
+| `debian/control` | `Architecture: all`, `XB-Plugin-Section`, `Depends: openmediavault (>= 8.10.0)`, `Build-Depends: debhelper-compat (= 13)` |
 | `debian/triggers` | `activate restart-engined` |
 | `debian/postinst` | `dpkg-trigger update-workbench`, `omv-confdbadm create/migrate`, `omv-salt deploy run` |
 | `debian/postrm` | purge → `omv_config_delete` (not omv-confdbadm; the model is already gone) |

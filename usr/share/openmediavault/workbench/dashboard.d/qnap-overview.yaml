@@ -9,6 +9,12 @@ data:
       - admin
   title: _("QNAP overview")
   description: _("Shows the QNAP fan power and each temperature as a bar. A full bar is the temperature where the fans go to full speed.")
+  dataSource:
+    kind: datastore
+    proxy:
+      service: Qnap
+      get:
+        method: getOverview
   datatable:
     columns:
       - name: _("Sensor")
@@ -24,8 +30,3 @@ data:
           text: "{{ text }}"
           warningThreshold: "{{ warn }}"
     sorters: []
-    store:
-      proxy:
-        service: Qnap
-        get:
-          method: getOverview

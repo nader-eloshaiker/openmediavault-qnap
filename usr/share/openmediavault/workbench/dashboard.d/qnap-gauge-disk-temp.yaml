@@ -9,15 +9,16 @@ data:
   description: _("The highest hard disk temperature. The plugin does not read disks that are asleep.")
   type: chart
   reloadPeriod: 10000
+  dataSource:
+    kind: request
+    service: Qnap
+    method: getGauges
   chart:
     type: gauge
     maxHeight: "150px"
     min: 0
     max: 70
     displayValue: true
-    request:
-      service: Qnap
-      method: getGauges
     label:
       formatter: template
       formatterConfig: "{% if value == value %}{{ value | tofixed(0) }} °C{% else %}Disks asleep{% endif %}"

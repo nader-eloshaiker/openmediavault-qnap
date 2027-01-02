@@ -113,8 +113,16 @@ widget; OMV 8 has no generic Diagnostics › Services table).
 | `dashboard.d/qnap.yaml` | fans & temperatures grid |
 | `dashboard.d/qnap-device.yaml` | device datatable |
 | `dashboard.d/qnap-{temperature,fanspeed}-rrd.yaml` | history graphs (`type: rrd`, `kind` = image prefix) |
+| `dashboard.d/qnap-*-live.yaml` | live line charts (`type: livechart`) from `getGauges`: the temperatures (processor, case, disk, SSD) and the fan power (case fans, QM2 fan); a `null` value shows as `-` and leaves a gap |
 | `dashboard.d/qnap-gauge-*.yaml` | round gauges (`type: chart`, `chart.type: gauge`, fixed min/max): fan duty, QM2 fan duty, CPU / system / disk / SSD (`nvme`: NVMe and SATA SSDs) temperature, each from `getGauges`; a `null` value arrives as `NaN`, and the template shows "Disks asleep" / "No reading" (`value == value`) |
 | `*/diagnostics.performance-statistics.qnap.yaml`, `component.d/omv-diagnostics-performance-statistics-qnap-rrd-page.yaml` | Performance statistics › QNAP |
+
+Every widget gives its data in `dataSource` (`kind: request` for one
+RPC, `kind: datastore` for a list), not in the old `chart.request`,
+`grid.store` or `datatable.store`. OMV 8.10.0 added `dataSource` and
+`livechart`, so `debian/control` needs `openmediavault (>= 8.10.0)`.
+Never change a widget `id`: OMV and Atrium UI store the chosen widgets by
+it. Leave out `cols` (OMV 8.11.0) unless the dependency goes up too.
 
 UI gotchas seen on OMV 8.5:
 - A form `divider` ignores `modifiers`; it cannot be hidden.

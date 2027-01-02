@@ -4,7 +4,7 @@
 
 | Package | Why |
 |-|-|
-| `openmediavault (>= 8)` | the host application (OMV 8, Debian 13) |
+| `openmediavault (>= 8.10.0)` | the host application (OMV 8, Debian 13); 8.10.0 is the first with the dashboard `dataSource` key and the `livechart` widget |
 | `python3 (>= 3.9)` | qnapd (stdlib only, no pip packages) |
 | `smartmontools` | disk temperatures and health (`smartctl -n standby -j`) |
 | Recommends `qnap8528-dkms`, Suggests `qm2mod-dkms` | the drivers below |

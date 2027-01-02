@@ -9,13 +9,14 @@ data:
       - admin
   title: _("QNAP fans and temperatures")
   description: _("Shows the QNAP fan speeds and temperatures.")
+  dataSource:
+    kind: datastore
+    proxy:
+      service: Qnap
+      get:
+        method: getStatus
   grid:
     item:
       content: '{{ label }}<br>{{ value }} {{ unit }}'
       class: 'omv-text-center omv-text-nowrap omv-background-color-muted'
       tooltip: '{{ name }}'
-    store:
-      proxy:
-        service: Qnap
-        get:
-          method: getStatus

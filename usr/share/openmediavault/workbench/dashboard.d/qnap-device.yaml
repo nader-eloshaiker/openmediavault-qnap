@@ -8,6 +8,12 @@ data:
   permissions:
     role:
       - admin
+  dataSource:
+    kind: datastore
+    proxy:
+      service: Qnap
+      get:
+        method: getDevice
   datatable:
     columns:
       - name: _("Property")
@@ -16,8 +22,3 @@ data:
       - name: _("Value")
         prop: value
         flexGrow: 2
-    store:
-      proxy:
-        service: Qnap
-        get:
-          method: getDevice
