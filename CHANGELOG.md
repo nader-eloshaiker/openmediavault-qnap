@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.0.35](https://github.com/nader-eloshaiker/openmediavault-qnap/compare/v8.0.34...v8.0.35) (2027-01-02)
+
+
+### Bug fixes
+
+* move the QM2 fan to its own live chart, so a NAS without a QM2 card has no empty line ([#94](https://github.com/nader-eloshaiker/openmediavault-qnap/issues/94)) ([648a96c](https://github.com/nader-eloshaiker/openmediavault-qnap/commit/648a96c316def0ddf74c101da57cb81fc4ce4776))
+
 ## [8.0.34](https://github.com/nader-eloshaiker/openmediavault-qnap/compare/v8.0.33...v8.0.34) (2027-01-02)
 
 
