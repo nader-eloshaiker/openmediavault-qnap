@@ -5,7 +5,7 @@
 ```sh
 make test          # unit tests (python3 -m unittest), no hardware needed
 make docker-deb    # build dist/openmediavault-qnap_<version>_all.deb in debian:trixie
-make docker-drivers   # build dist/qnap8528-dkms_*.deb, dist/qm2mod-dkms_*.deb
+make drivers       # download dist/qnap8528-dkms_*.deb, dist/qm2mod-dkms_*.deb (upstream builds)
 make deb           # same, on a Debian 13 host with debhelper installed
 make deploy NAS=root@NAS_HOST   # copy dist/*.deb to a NAS and install it (tools/nas-deploy.sh)
 ```
