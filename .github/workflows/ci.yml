@@ -45,7 +45,7 @@ jobs:
         run: |
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends \
-            git ca-certificates build-essential debhelper dh-dkms fakeroot lintian \
+            git curl ca-certificates build-essential debhelper fakeroot lintian \
             python3 python3-yaml php-cli shellcheck >/dev/null
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,7 +87,7 @@ jobs:
       - name: Shell syntax
         run: |
           for f in debian/postinst debian/postrm debian/preinst debian/prerm \
-                   drivers/build.sh drivers/debian/preinst \
+                   drivers/fetch.sh \
                    usr/share/openmediavault/confdb/*/*.sh; do
             [ -e "$f" ] || continue
             sh -n "$f" && echo "$f ok"
@@ -95,6 +95,7 @@ jobs:
           # The install script users pipe into bash.
           bash -n docs/install
           shellcheck docs/install && echo "docs/install ok"
+          shellcheck drivers/fetch.sh && echo "drivers/fetch.sh ok"
 
       - name: Build .deb
         run: |
@@ -105,12 +106,12 @@ jobs:
           awk 'NR > 2 && /^ -- / { exit } NR > 2 { sub(/^  /, ""); print }' \
             debian/changelog > dist/release-notes.md
 
-      - name: Build driver packages
+      - name: Driver packages
         run: |
-          drivers/build.sh dist
+          drivers/fetch.sh dist
           {
             echo
-            echo "Driver packages (DKMS, from the upstream releases):"
+            echo "Driver packages (DKMS, built by the upstream releases):"
             for f in dist/*-dkms_*.deb; do
               echo "- $(dpkg-deb -f "$f" Package) $(dpkg-deb -f "$f" Version)"
             done

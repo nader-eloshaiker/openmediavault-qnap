@@ -1,9 +1,9 @@
-# Upstream release packaged as qm2mod-dkms. To update: change VERSION and
-# COMMIT to the new tag, reset REVISION to 1, run make drivers.
+# qm2mod-dkms as 0xGiddi's release workflow builds it. The plugin ships
+# it unchanged. To update: set TAG and DEB to the new release and its
+# asset, and SHA256 to the asset's digest (shown on the release page).
+# TODO: qnap-qm2 v1.2 has no .deb. Fill these in from the first release
+# that has one (requested on 0xGiddi/qnap-qm2#2).
 REPO=https://github.com/0xGiddi/qnap-qm2
-VERSION=1.2
-COMMIT=b5bb5c7e820a3c777c1522cb2d0eea145916633c
-REVISION=1
-LICENSE=GPL-2.0
-SUMMARY="QNAP QM2 expansion card driver (DKMS)"
-DESCRIPTION="hwmon fan, PWM and M.2 slot temperatures, and slot LEDs of QNAP QM2 PCIe cards. Used by openmediavault-qnap."
+TAG=
+DEB=
+SHA256=

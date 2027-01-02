@@ -1,9 +1,7 @@
-# Upstream release packaged as qnap8528-dkms. To update: change VERSION and
-# COMMIT to the new tag, reset REVISION to 1, run make drivers.
+# qnap8528-dkms as 0xGiddi's release workflow builds it. The plugin ships
+# it unchanged. To update: set TAG and DEB to the new release and its
+# asset, and SHA256 to the asset's digest (shown on the release page).
 REPO=https://github.com/0xGiddi/qnap8528
-VERSION=1.31
-COMMIT=3caa8984e674cd1bd0b73c6790cc7c24c23703de
-REVISION=1
-LICENSE=GPL-2.0-or-later
-SUMMARY="QNAP IT8528 embedded controller driver (DKMS)"
-DESCRIPTION="hwmon fans, temperatures and PWM, front panel and disk LEDs, buttons and EC settings of QNAP NAS devices. Used by openmediavault-qnap."
+TAG=v1.31
+DEB=qnap8528-dkms_1.31-1_all.deb
+SHA256=faf23139f8d1793f4b5f86df0616bceb19342bd1f3dd9e3cb450793bcfee3633

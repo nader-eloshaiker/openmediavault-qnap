@@ -22,10 +22,11 @@ statistics, for the graphs).
 | `ledtrig-timer` | in-tree | `timer` LED trigger for blinking | A module on Debian/Proxmox kernels; `qnapd.service` loads it |
 | `coretemp` / `k10temp`, `nvme` | in-tree | CPU and NVMe temperatures | |
 
-`drivers/build.sh` (`make drivers` / `make docker-drivers`, and CI on
-every build) packages each driver from the upstream commit pinned in
-`drivers/<name>/source` with `dh-dkms`; the release attaches the .debs,
-and since 8.0.6 the plugin build (`debian/rules`) also ships them in
+0xGiddi's release workflows build the driver packages (`qnap8528-dkms`,
+`qm2mod-dkms`). `drivers/fetch.sh` (`make drivers`, and CI on every
+build) downloads the release asset pinned in `drivers/<name>/source` and
+checks its SHA-256; the plugin's release attaches the .debs, and since
+8.0.6 the plugin build (`debian/rules`) also ships them in
 `/usr/share/openmediavault-qnap/drivers/` for the Drivers page's *Set up
 drivers* button, so users install one file.
 DKMS builds the module on the NAS, so it needs headers for the
@@ -39,9 +40,11 @@ load at the next boot, or after stopping qnapd and reloading them. Load at
 boot with the plugin's Drivers page (writes
 `/etc/modules-load.d/openmediavault-qnap.conf`) or your own file.
 
-To update a driver: set `VERSION` and `COMMIT` in `drivers/<name>/source`
-to the new upstream tag, reset `REVISION` to 1 (bump it for packaging-only
-changes), and release the plugin.
+To update a driver: in `drivers/<name>/source`, set `TAG` and `DEB` to the
+new upstream release and its `.deb` asset, and `SHA256` to the asset's
+digest (on the release page, or `gh api repos/0xGiddi/<repo>/releases/tags/<tag>
+--jq '.assets[].digest'`). Then release the plugin. Packaging changes go
+upstream, to the repo's `packaging/debian/`.
 
 Interfaces the plugin relies on: [reference/qnap8528.md](reference/qnap8528.md)
 (both drivers).
