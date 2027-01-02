@@ -113,7 +113,7 @@ widget; OMV 8 has no generic Diagnostics › Services table).
 | `dashboard.d/qnap.yaml` | fans & temperatures grid |
 | `dashboard.d/qnap-device.yaml` | device datatable |
 | `dashboard.d/qnap-{temperature,fanspeed}-rrd.yaml` | history graphs (`type: rrd`, `kind` = image prefix) |
-| `dashboard.d/qnap-*-live.yaml` | live line charts (`type: livechart`) from `getGauges`: the temperatures (processor, case, disk, SSD) and the fan power (case fans, QM2 fan); a `null` value shows as `-` and leaves a gap |
+| `dashboard.d/qnap-*-live.yaml` | live line charts (`type: livechart`) from `getGauges`: the temperatures (processor, case, disk, SSD) and the case fan power, and the QM2 fan power in a widget of its own (OMV shows a series with no data as `-`, so a NAS without a QM2 card leaves that widget off); a `null` value shows as `-` and leaves a gap |
 | `dashboard.d/qnap-gauge-*.yaml` | round gauges (`type: chart`, `chart.type: gauge`, fixed min/max): fan duty, QM2 fan duty, CPU / system / disk / SSD (`nvme`: NVMe and SATA SSDs) temperature, each from `getGauges`; a `null` value arrives as `NaN`, and the template shows "Disks asleep" / "No reading" (`value == value`) |
 | `*/diagnostics.performance-statistics.qnap.yaml`, `component.d/omv-diagnostics-performance-statistics-qnap-rrd-page.yaml` | Performance statistics › QNAP |
 

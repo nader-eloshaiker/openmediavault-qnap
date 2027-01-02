@@ -4,7 +4,7 @@ data:
   id: c4527ed0-58e9-498b-84c3-d82fced109f7
   type: livechart
   title: _("QNAP live fan power")
-  description: _("The live power that the plugin gives to the case fans and the QM2 card fan.")
+  description: _("The live power that the plugin gives to the case fans.")
   reloadPeriod: 10000
   permissions:
     role:
@@ -17,8 +17,6 @@ data:
     series:
       - prop: fanduty
         label: _("Case fans")
-      - prop: qm2duty
-        label: _("QM2 fan")
     chart:
       window: 600
       min: 0
