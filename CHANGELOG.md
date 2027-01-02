@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.0.34](https://github.com/nader-eloshaiker/openmediavault-qnap/compare/v8.0.33...v8.0.34) (2027-01-02)
+
+
+### Features
+
+* live dashboard charts for temperatures and fan power (needs OMV 8.10.0 or later) ([#90](https://github.com/nader-eloshaiker/openmediavault-qnap/issues/90)) ([5629e7c](https://github.com/nader-eloshaiker/openmediavault-qnap/commit/5629e7c5e45cec2b3d19133ccf2e43a8087a9c45))
+
 ## [8.0.33](https://github.com/nader-eloshaiker/openmediavault-qnap/compare/v8.0.32...v8.0.33) (2026-12-31)
 
 
